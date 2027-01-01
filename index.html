@@ -3,1552 +3,1114 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>صيدلية شريف شعبان — نظام التوصيل | صيدلي و لكن</title>
-  <!-- Tailwind CSS -->
+  <title>صيدلية شريف شعبان | صيدلي و لكن — نظام التوصيل وقاعدة بيانات العملاء</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Cairo (واضح ومريح للقراءة العربية) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <!-- Font Awesome Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            obsidian: '#121212',
-            charcoal: '#1E1E1E',
-            gold: {
-              DEFAULT: '#D4AF37',
-              dark: '#C5A028',
-              light: '#F3E5AB',
-              soft: '#FBF7E8'
-            },
-            surface: '#F4F5F7'
-          },
-          fontFamily: {
-            sans: ['Cairo', 'system-ui', 'sans-serif'],
-            arabic: ['Cairo', 'sans-serif']
-          }
-        }
-      }
-    };
-  </script>
-
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
-    body {
-      background-color: #F4F5F7;
-      color: #121212;
-      font-family: 'Cairo', system-ui, sans-serif;
+    * {
+      font-family: 'Cairo', sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
+    :root {
+      --gold: #C5A059;
+      --gold-light: #DFC285;
+      --gold-dark: #9B7B3A;
+      --matte-black: #111111;
+      --charcoal: #1E1E1E;
+      --off-white: #F5F5F5;
+    }
+    body {
+      background-color: var(--off-white);
+      color: var(--matte-black);
+    }
     .gold-gradient {
-      background: linear-gradient(135deg, #D4AF37 0%, #C5A028 100%);
+      background: linear-gradient(135deg, #DFC285 0%, #C5A059 50%, #9B7B3A 100%);
     }
-    .obsidian-gradient {
-      background: linear-gradient(135deg, #1A1A1A 0%, #121212 100%);
+    .black-card {
+      background-color: #141414;
+      color: #FFFFFF;
     }
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+    .gold-border {
+      border-color: #C5A059;
     }
-    ::-webkit-scrollbar-track {
-      background: transparent;
+    .gold-text {
+      color: #C5A059;
     }
-    ::-webkit-scrollbar-thumb {
-      background: #CBD5E1;
-      border-radius: 9999px;
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
     }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #94A3B8;
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
     }
-    .pb-safe-nav {
-      padding-bottom: 5.5rem;
+    .tab-active {
+      color: #C5A059;
+      border-top: 3px solid #C5A059;
+      background-color: #1A1A1A;
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col font-sans antialiased">
+<body class="min-h-screen flex flex-col">
 
-  <!-- إشعارات سريعة (Toast) -->
-  <div id="toast-container" class="fixed top-4 left-4 right-4 sm:right-auto sm:w-96 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-2xl shadow-2xl text-sm font-bold flex items-center gap-2 transition-all duration-300 max-w-[92vw]">
+    <span id="toastIcon">✓</span>
+    <span id="toastMsg">تم بنجاح</span>
+  </div>
 
-  <!-- نافذة تأكيد مخصصة -->
-  <div id="confirm-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[90] hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-gray-100">
-      <div class="flex items-center gap-3 mb-3">
-        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-          <i class="fa-solid fa-triangle-exclamation text-lg"></i>
-        </div>
-        <h3 id="confirm-title" class="text-lg font-bold text-obsidian">تأكيد الإجراء</h3>
-      </div>
-      <p id="confirm-message" class="text-sm text-gray-600 mb-6"></p>
+  <!-- Custom Confirmation Modal -->
+  <div id="confirmModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl border border-gray-200 text-center">
+      <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-red-50 border border-red-200 flex items-center justify-center text-red-600 text-2xl font-black">!</div>
+      <h3 id="confirmTitle" class="text-lg font-extrabold text-gray-900 mb-2">تأكيد الحذف</h3>
+      <p id="confirmMessage" class="text-sm text-gray-600 mb-6 leading-relaxed">هل أنت متأكد من تنفيذ هذا الإجراء؟ لا يمكن التراجع عنه.</p>
       <div class="flex gap-3">
-        <button id="confirm-cancel-btn" class="flex-1 py-2.5 px-4 rounded-xl border border-gray-200 text-gray-700 font-bold hover:bg-gray-50 transition">إلغاء</button>
-        <button id="confirm-ok-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-obsidian text-gold font-bold hover:bg-black transition">تأكيد</button>
+        <button id="confirmCancelBtn" class="flex-1 py-3 rounded-2xl bg-gray-100 text-gray-700 font-bold text-sm hover:bg-gray-200 transition">إلغاء</button>
+        <button id="confirmOkBtn" class="flex-1 py-3 rounded-2xl bg-red-600 text-white font-bold text-sm hover:bg-red-700 transition">نعم، احذف</button>
       </div>
     </div>
   </div>
 
-  <!-- ========================================================
-       شاشة تسجيل الدخول بالرقم السري (PIN)
-  ========================================================= -->
-  <div id="login-screen" class="min-h-screen obsidian-gradient flex flex-col items-center justify-center p-4 sm:p-6">
-    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-gold/30">
-      <!-- شعار الصيدلية -->
-      <div class="bg-obsidian px-6 pt-8 pb-6 text-center relative overflow-hidden">
-        <div class="absolute -top-10 -left-10 w-32 h-32 rounded-full bg-gold/10 blur-2xl"></div>
-        <div class="absolute -bottom-10 -right-10 w-32 h-32 rounded-full bg-gold/10 blur-2xl"></div>
-        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl gold-gradient text-obsidian shadow-lg mb-3 relative z-10">
-          <i class="fa-solid fa-motorcycle text-3xl"></i>
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen" class="min-h-screen flex flex-col justify-center items-center p-4 bg-[#111111] text-white">
+    <div class="w-full max-w-md bg-[#1A1A1A] border border-[#2C2C2C] rounded-3xl p-6 shadow-2xl">
+      <div class="text-center mb-6">
+        <div class="w-16 h-16 mx-auto mb-3 rounded-2xl gold-gradient flex items-center justify-center shadow-lg">
+          <svg class="w-9 h-9 text-black" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
         </div>
-        <h1 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight relative z-10">
-          صيدلية شريف شعبان
-        </h1>
-        <p class="text-gold text-xs sm:text-sm font-bold mt-1 relative z-10">
-          نظام التوصيل وقاعدة بيانات العملاء
-        </p>
-        <p class="text-gray-300 text-xs mt-1 relative z-10">
-          صيدلي و لكن — كل عملاء الصيدلية في مكان واحد
-        </p>
+        <h1 class="text-2xl font-black tracking-tight text-white">صيدلية شريف شعبان</h1>
+        <p class="text-sm font-bold gold-text mt-0.5">صيدلي و لكن — نظام التوصيل وقاعدة بيانات العملاء</p>
+        <p class="text-xs text-gray-400 mt-2">اختر اسمك وأدخل الرقم السري (PIN) للدخول</p>
       </div>
 
-      <!-- نموذج الدخول -->
-      <form id="login-form" class="p-6 sm:p-8 space-y-5">
+      <div class="space-y-4">
         <div>
-          <label class="block text-xs font-bold text-gray-600 mb-1.5">
-            اختر اسمك
-          </label>
-          <div class="relative">
-            <i class="fa-solid fa-user absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400"></i>
-            <select id="login-staff-select" class="w-full pr-10 pl-4 py-3.5 rounded-xl bg-surface border border-gray-200 text-obsidian font-bold text-sm focus:outline-none focus:ring-2 focus:ring-gold focus:border-gold transition">
-              <!-- يتم تعبئتها تلقائياً -->
-            </select>
-          </div>
+          <label class="block text-xs font-bold text-gray-300 mb-1.5">الموظف / الطيار</label>
+          <select id="loginStaffSelect" class="w-full bg-[#111111] border border-[#333] rounded-2xl px-4 py-3.5 text-sm font-bold text-white focus:outline-none focus:border-[#C5A059]">
+          </select>
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-gray-600 mb-1.5">
-            الرقم السري (PIN)
-          </label>
-          <div class="relative">
-            <i class="fa-solid fa-lock absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400"></i>
-            <input id="login-pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="••••" required
-              class="w-full pr-10 pl-4 py-3.5 rounded-xl bg-surface border border-gray-200 text-obsidian text-center tracking-[0.5em] text-xl font-bold focus:outline-none focus:ring-2 focus:ring-gold focus:border-gold transition" />
-          </div>
+          <label class="block text-xs font-bold text-gray-300 mb-1.5">الرقم السري (4 أرقام)</label>
+          <input id="loginPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••"
+            class="w-full bg-[#111111] border border-[#333] rounded-2xl px-4 py-3.5 text-center text-2xl tracking-[0.6em] font-black text-white focus:outline-none focus:border-[#C5A059]" />
         </div>
 
-        <button type="submit" class="w-full py-4 rounded-xl bg-obsidian text-gold font-bold text-base shadow-lg hover:bg-black active:scale-[0.99] transition flex items-center justify-center gap-2">
-          <i class="fa-solid fa-right-to-bracket"></i>
-          <span>تسجيل الدخول</span>
+        <button id="loginBtn" class="w-full gold-gradient text-black font-black py-4 rounded-2xl text-base shadow-lg active:scale-[0.99] transition">
+          دخول إلى النظام
         </button>
 
-        <!-- أرقام سرية تجريبية سريعة -->
-        <div class="pt-3 border-t border-gray-100">
-          <p class="text-[11px] font-bold text-gray-400 text-center mb-2">
-            حسابات تجريبية سريعة (يمكن تعديلها من قسم الإدارة)
+        <div class="bg-[#111111] border border-[#2A2A2A] rounded-2xl p-3 text-center">
+          <p class="text-[11px] text-gray-400 leading-relaxed">
+            أرقام تجريبية للدخول الأول:<br/>
+            <span class="text-white font-bold">د. شريف (مدير):</span> <span class="gold-text font-bold">1234</span> •
+            <span class="text-white font-bold">د. مختار (صيدلي):</span> <span class="gold-text font-bold">2222</span> •
+            <span class="text-white font-bold">ضيف (طيار):</span> <span class="gold-text font-bold">1111</span>
           </p>
-          <div class="grid grid-cols-3 gap-2 text-center text-[11px]">
-            <button type="button" onclick="quickFillLogin('sherif', '1234')" class="p-2 rounded-lg bg-surface hover:bg-gold-soft border border-gray-200 transition">
-              <div class="font-bold text-obsidian">شريف (مدير)</div>
-              <div class="text-gold-dark font-mono font-bold">1234</div>
-            </button>
-            <button type="button" onclick="quickFillLogin('pharm1', '2222')" class="p-2 rounded-lg bg-surface hover:bg-gold-soft border border-gray-200 transition">
-              <div class="font-bold text-obsidian">د. منى</div>
-              <div class="text-gold-dark font-mono font-bold">2222</div>
-            </button>
-            <button type="button" onclick="quickFillLogin('drv1', '1111')" class="p-2 rounded-lg bg-surface hover:bg-gold-soft border border-gray-200 transition">
-              <div class="font-bold text-obsidian">أحمد (مندوب)</div>
-              <div class="text-gold-dark font-mono font-bold">1111</div>
-            </button>
-          </div>
         </div>
-      </form>
+      </div>
     </div>
   </div>
 
-  <!-- ========================================================
-       الواجهة الرئيسية للتطبيق
-  ========================================================= -->
-  <div id="app-shell" class="hidden flex-1 flex-col min-h-screen">
-
-    <!-- الشريط العلوي الثابت -->
-    <header class="sticky top-0 z-40 bg-obsidian text-white shadow-md border-b border-gold/30">
-      <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-        <!-- العلامة التجارية -->
+  <!-- MAIN APP -->
+  <div id="appShell" class="hidden flex-col min-h-screen pb-24">
+    <!-- Top Header -->
+    <header class="bg-[#111111] text-white sticky top-0 z-30 border-b border-[#262626] shadow-md">
+      <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
         <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 rounded-xl gold-gradient text-obsidian flex items-center justify-center shadow shrink-0">
-            <i class="fa-solid fa-motorcycle text-lg"></i>
+          <div class="w-10 h-10 rounded-xl gold-gradient flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-black" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
           </div>
-          <div class="truncate">
-            <h1 class="text-sm sm:text-base font-extrabold leading-tight truncate">صيدلية شريف شعبان</h1>
-            <div class="flex items-center gap-1.5 text-[11px] text-gold font-semibold">
-              <span>نظام التوصيل</span>
-              <span class="text-gray-500">•</span>
-              <span class="text-gray-300">صيدلي و لكن</span>
+          <div class="min-w-0">
+            <h1 class="text-sm font-black leading-tight truncate">صيدلية شريف شعبان — صيدلي و لكن</h1>
+            <div class="flex items-center gap-2 mt-0.5">
+              <span id="currentUserBadge" class="text-[11px] font-bold gold-text truncate"></span>
+              <span id="syncStatusBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-900/50 text-amber-300 border border-amber-700/50 shrink-0">حفظ محلي</span>
             </div>
           </div>
         </div>
-
-        <!-- بيانات المستخدم وحالة المزامنة -->
-        <div class="flex items-center gap-2 shrink-0">
-          <span id="sync-badge" title="حالة المزامنة" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/10 text-gray-200 border border-white/10">
-            <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-            <span id="sync-label">حفظ محلي</span>
-          </span>
-          <div class="text-left hidden sm:block leading-tight ml-1">
-            <div id="header-user-name" class="text-xs font-bold text-white">المستخدم</div>
-            <div id="header-user-role" class="text-[10px] text-gold">الدور</div>
-          </div>
-          <button onclick="logout()" title="تسجيل الخروج" class="p-2.5 rounded-xl bg-white/10 hover:bg-red-500/20 hover:text-red-300 text-gray-200 transition">
-            <i class="fa-solid fa-right-from-bracket text-sm"></i>
-          </button>
-        </div>
+        <button id="logoutBtn" class="bg-[#222] hover:bg-[#333] text-gray-200 border border-[#333] text-xs font-bold px-3 py-2 rounded-xl shrink-0 transition">
+          خروج
+        </button>
       </div>
-
-      <!-- تبويبات التنقل للشاشات الكبيرة -->
-      <nav class="hidden md:block bg-charcoal border-t border-white/5">
-        <div class="max-w-5xl mx-auto px-4 flex gap-1">
-          <button data-tab="home" class="nav-tab-btn px-4 py-2.5 text-xs font-bold flex items-center gap-2 border-b-2 transition">
-            <i class="fa-solid fa-magnifying-glass"></i> البحث عن عميل
-          </button>
-          <button data-tab="add" class="nav-tab-btn px-4 py-2.5 text-xs font-bold flex items-center gap-2 border-b-2 transition">
-            <i class="fa-solid fa-location-dot"></i> عميل جديد (GPS)
-          </button>
-          <button data-tab="vip" class="nav-tab-btn px-4 py-2.5 text-xs font-bold flex items-center gap-2 border-b-2 transition">
-            <i class="fa-solid fa-crown"></i> العملاء المميزين (VIP)
-          </button>
-          <button data-tab="logs" class="nav-tab-btn px-4 py-2.5 text-xs font-bold flex items-center gap-2 border-b-2 transition">
-            <i class="fa-solid fa-clock-rotate-left"></i> سجل التوصيلات
-          </button>
-          <button data-tab="admin" id="desktop-admin-tab" class="nav-tab-btn px-4 py-2.5 text-xs font-bold flex items-center gap-2 border-b-2 transition">
-            <i class="fa-solid fa-shield-halved"></i> الإدارة
-          </button>
-        </div>
-      </nav>
     </header>
 
-    <!-- المحتوى الرئيسي -->
-    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5 pb-safe-nav md:pb-8">
+    <!-- Main Content Container -->
+    <main class="max-w-3xl w-full mx-auto px-4 py-4 flex-1">
 
-      <!-- ====================================================
-           تبويب 1: البحث السريع عن عميل
-      ===================================================== -->
-      <section id="tab-home" class="tab-panel space-y-5">
-        <!-- إحصائيات سريعة -->
-        <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
-          <div class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-gray-100">
-            <div class="text-[11px] sm:text-xs font-bold text-gray-500">إجمالي العملاء</div>
-            <div id="stat-total-customers" class="text-xl sm:text-2xl font-extrabold text-obsidian mt-0.5">0</div>
+      <!-- TAB 1: SEARCH & CUSTOMERS -->
+      <section id="tabSearch" class="space-y-4">
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bg-white rounded-2xl p-3 border border-gray-200 shadow-sm text-center">
+            <p class="text-[11px] text-gray-500 font-bold">إجمالي العملاء</p>
+            <p id="statTotalCustomers" class="text-xl font-black text-gray-900 mt-0.5">0</p>
           </div>
-          <div class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-gray-100">
-            <div class="text-[11px] sm:text-xs font-bold text-gray-500">التوصيلات</div>
-            <div id="stat-total-deliveries" class="text-xl sm:text-2xl font-extrabold text-gold-dark mt-0.5">0</div>
+          <div class="bg-white rounded-2xl p-3 border border-gray-200 shadow-sm text-center">
+            <p class="text-[11px] text-gray-500 font-bold">توصيلات اليوم</p>
+            <p id="statTodayDeliveries" class="text-xl font-black gold-text mt-0.5">0</p>
           </div>
-          <div class="bg-obsidian text-white rounded-2xl p-3 sm:p-4 shadow-sm">
-            <div class="text-[11px] sm:text-xs font-bold text-gold">عملاء مميزين</div>
-            <div id="stat-vip-clients" class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">0</div>
+          <div class="bg-white rounded-2xl p-3 border border-gray-200 shadow-sm text-center">
+            <p class="text-[11px] text-gray-500 font-bold">عملاء مميزون</p>
+            <p id="statVipCustomers" class="text-xl font-black text-gray-900 mt-0.5">0</p>
           </div>
         </div>
 
-        <!-- شريط البحث الفوري -->
-        <div class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-gray-200/80 sticky top-[64px] md:top-[106px] z-30">
+        <div class="bg-white rounded-2xl p-3 border border-gray-200 shadow-sm">
           <div class="relative">
-            <i class="fa-solid fa-magnifying-glass absolute right-4 top-1/2 -translate-y-1/2 text-gold-dark text-lg"></i>
-            <input id="search-input" type="text" placeholder="ابحث برقم التليفون أو الاسم أو المنطقة أو العلامة المميزة..."
-              class="w-full pr-12 pl-10 py-3.5 rounded-xl bg-surface text-obsidian font-semibold placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-gold transition text-sm" />
-            <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full text-gray-400 hover:bg-gray-200 hover:text-obsidian flex items-center justify-center transition">
-              <i class="fa-solid fa-xmark"></i>
-            </button>
-          </div>
-          <div class="flex items-center justify-between mt-2.5 px-1 text-xs text-gray-500">
-            <span id="search-count-label">عرض جميع العملاء</span>
-            <button onclick="switchTab('add')" class="text-gold-dark font-bold hover:underline flex items-center gap-1">
-              <i class="fa-solid fa-plus"></i> إضافة عميل جديد
-            </button>
+            <input id="searchInput" type="search" placeholder="ابحث برقم التليفون أو الاسم أو المنطقة أو علامة مميزة..."
+              class="w-full bg-gray-100 rounded-xl pr-10 pl-4 py-3 text-sm font-bold text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#C5A059]" />
+            <svg class="w-5 h-5 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15z"/>
+            </svg>
           </div>
         </div>
 
-        <!-- قائمة كروت العملاء -->
-        <div id="customers-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <!-- يتم تعبئتها تلقائياً -->
-        </div>
+        <div id="customersList" class="space-y-3"></div>
       </section>
 
-      <!-- ====================================================
-           تبويب 2: إضافة عميل جديد وحفظ الموقع عند الوصول
-      ===================================================== -->
-      <section id="tab-add" class="tab-panel hidden">
-        <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden max-w-2xl mx-auto">
-          <div class="bg-obsidian px-6 py-5 text-white flex items-center justify-between">
+      <!-- TAB 2: ADD / EDIT CUSTOMER -->
+      <section id="tabAdd" class="hidden space-y-4">
+        <div class="bg-white rounded-3xl p-5 border border-gray-200 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
             <div>
-              <h2 class="text-lg font-extrabold flex items-center gap-2">
-                <i class="fa-solid fa-location-crosshairs text-gold"></i>
-                إضافة عميل جديد عند الوصول
-              </h2>
-              <p class="text-xs text-gray-300 mt-0.5">احفظ رقم العميل وموقعه الدقيق (GPS) ليظهر للجميع</p>
+              <h2 id="formHeading" class="text-lg font-black text-gray-900">تسجيل عميل جديد عند الوصول</h2>
+              <p class="text-xs text-gray-500">البيانات تُحفظ فوراً في قاعدة بيانات الصيدلية لجميع الطيارين والصيادلة</p>
             </div>
-            <button type="button" onclick="resetAddForm()" class="text-xs text-gray-400 hover:text-gold font-bold">مسح</button>
+            <button id="cancelEditBtn" class="hidden text-xs font-bold bg-gray-100 px-3 py-1.5 rounded-xl text-gray-700">إلغاء التعديل</button>
           </div>
 
-          <form id="add-customer-form" class="p-5 sm:p-6 space-y-4">
-            <!-- تنبيه تكرار الرقم -->
-            <div id="duplicate-warning" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-start gap-3">
-              <i class="fa-solid fa-triangle-exclamation text-amber-600 text-base mt-0.5"></i>
-              <div class="flex-1">
-                <div class="font-bold">هذا الرقم مسجل مسبقاً في الصيدلية!</div>
-                <div id="duplicate-warning-details" class="mt-0.5 text-amber-800"></div>
-                <button type="button" id="duplicate-view-btn" class="mt-2 px-3 py-1.5 rounded-lg bg-amber-600 text-white font-bold text-[11px] hover:bg-amber-700 transition">
-                  عرض بيانات العميل المسجل
-                </button>
-              </div>
+          <form id="customerForm" class="space-y-3.5">
+            <input type="hidden" id="editCustomerId" />
+
+            <div>
+              <label class="block text-xs font-extrabold text-gray-700 mb-1">رقم تليفون العميل *</label>
+              <input id="custPhone" type="tel" required inputmode="tel" placeholder="مثال: 01012345678"
+                class="w-full bg-gray-50 border border-gray-300 rounded-2xl px-4 py-3 text-sm font-bold focus:outline-none focus:border-[#C5A059]" />
+              <p id="duplicateWarning" class="hidden text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mt-1.5"></p>
             </div>
 
-            <!-- الاسم ورقم التليفون -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-bold text-gray-700 mb-1.5">اسم العميل *</label>
-                <input id="cust-name" type="text" required placeholder="مثال: أ. محمد المصري"
-                  class="w-full px-4 py-3.5 rounded-xl bg-surface border border-gray-200 focus:outline-none focus:ring-2 focus:ring-gold text-sm font-semibold" />
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-gray-700 mb-1.5">رقم التليفون *</label>
-                <input id="cust-phone" type="tel" required placeholder="010xxxxxxxx"
-                  class="w-full px-4 py-3.5 rounded-xl bg-surface border border-gray-200 font-mono text-left focus:outline-none focus:ring-2 focus:ring-gold text-sm font-bold" />
-              </div>
+            <div>
+              <label class="block text-xs font-extrabold text-gray-700 mb-1">اسم العميل *</label>
+              <input id="custName" type="text" required placeholder="مثال: أ. أحمد محمود"
+                class="w-full bg-gray-50 border border-gray-300 rounded-2xl px-4 py-3 text-sm font-bold focus:outline-none focus:border-[#C5A059]" />
             </div>
 
-            <!-- زر التقاط الموقع (GPS) -->
-            <div class="p-4 rounded-2xl bg-gold-soft border border-gold/40 space-y-3">
-              <div class="flex items-center justify-between flex-wrap gap-2">
-                <div>
-                  <div class="text-xs font-extrabold text-obsidian">الموقع الدقيق على الخريطة (GPS)</div>
-                  <div class="text-[11px] text-gray-600">اضغط وأنت أمام باب العمارة لحفظ المكان بالضبط</div>
-                </div>
-                <button type="button" id="capture-gps-btn" onclick="captureGPSLocation()"
-                  class="w-full sm:w-auto px-5 py-3 rounded-xl bg-obsidian text-gold text-xs font-bold shadow hover:bg-black active:scale-95 transition flex items-center justify-center gap-2">
-                  <i class="fa-solid fa-location-crosshairs text-sm"></i>
-                  <span>التقاط موقعي الحالي (GPS)</span>
-                </button>
-              </div>
-              <div id="gps-status" class="text-xs text-gray-700 hidden flex items-center gap-2 font-bold"></div>
-              <input id="cust-maps-url" type="url" placeholder="أو الصق رابط خرائط جوجل يدوياً (https://maps.google.com/...)"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-gold/30 text-xs font-mono text-left focus:outline-none focus:ring-2 focus:ring-gold" />
-              <input id="cust-lat" type="hidden" />
-              <input id="cust-lng" type="hidden" />
-            </div>
-
-            <!-- المنطقة والشارع -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-bold text-gray-700 mb-1.5">المنطقة *</label>
-                <input id="cust-area" list="alex-areas" required placeholder="اختر أو اكتب المنطقة..."
-                  class="w-full px-4 py-3.5 rounded-xl bg-surface border border-gray-200 focus:outline-none focus:ring-2 focus:ring-gold text-sm font-semibold" />
-                <datalist id="alex-areas">
-                  <option value="سيدي جابر"></option>
-                  <option value="سموحة"></option>
-                  <option value="فلمنج"></option>
-                  <option value="جليم"></option>
-                  <option value="رشدي"></option>
-                  <option value="كفر عبده"></option>
-                  <option value="ستانلي"></option>
-                  <option value="سابا باشا"></option>
-                  <option value="كليوباترا"></option>
-                  <option value="سبورتنج"></option>
-                  <option value="الإبراهيمية"></option>
-                  <option value="كامب شيزار"></option>
-                  <option value="سان ستيفانو"></option>
-                  <option value="لوران"></option>
-                  <option value="زيزينيا"></option>
-                  <option value="عزبة سعد"></option>
-                </datalist>
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-gray-700 mb-1.5">الشارع / العمارة</label>
-                <input id="cust-street" type="text" placeholder="مثال: 14 شارع بورسعيد، برج السلام"
-                  class="w-full px-4 py-3.5 rounded-xl bg-surface border border-gray-200 focus:outline-none focus:ring-2 focus:ring-gold text-sm" />
-              </div>
-            </div>
-
-            <!-- الدور والشقة والدفع -->
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
-              <div>
-                <label class="block text-xs font-bold text-gray-700 mb-1.5">الدور</label>
-                <input id="cust-floor" type="text" placeholder="مثال: الرابع"
-                  class="w-full px-4 py-3.5 rounded-xl bg-surface border border-gray-200 focus:outline-none focus:ring-2 focus:ring-gold text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-gray-700 mb-1.5">الشقة</label>
-                <input id="cust-flat" type="text" placeholder="مثال: 12"
-                  class="w-full px-4 py-3.5 rounded-xl bg-surface border border-gray-200 focus:outline-none focus:ring-2 focus:ring-gold text-sm" />
-              </div>
-              <div class="col-span-2 sm:col-span-1">
-                <label class="block text-xs font-bold text-gray-700 mb-1.5">طريقة الدفع المفضلة</label>
-                <select id="cust-payment" class="w-full px-3 py-3.5 rounded-xl bg-surface border border-gray-200 focus:outline-none focus:ring-2 focus:ring-gold text-sm font-semibold">
-                  <option value="كاش">كاش</option>
-                  <option value="فيزا">فيزا / ماكينة</option>
-                  <option value="انستا باي">انستا باي</option>
+                <label class="block text-xs font-extrabold text-gray-700 mb-1">المنطقة</label>
+                <select id="custArea" class="w-full bg-gray-50 border border-gray-300 rounded-2xl px-4 py-3 text-sm font-bold focus:outline-none focus:border-[#C5A059]">
+                  <option value="فلمنج">فلمنج</option>
+                  <option value="جليم">جليم</option>
+                  <option value="سموحة">سموحة</option>
+                  <option value="سيدي جابر">سيدي جابر</option>
+                  <option value="رشدي">رشدي</option>
+                  <option value="لوران">لوران</option>
+                  <option value="سان ستيفانو">سان ستيفانو</option>
+                  <option value="كليوباترا">كليوباترا</option>
+                  <option value="سبورتنج">سبورتنج</option>
+                  <option value="باكوس">باكوس</option>
+                  <option value="منطقة أخرى">منطقة أخرى</option>
                 </select>
               </div>
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold text-gray-700 mb-1.5">علامة مميزة / أسهل طريق للوصول</label>
-              <input id="cust-landmark" type="text" placeholder="مثال: بجوار مسجد الرحمن، أعلى كافيه سيلانترو"
-                class="w-full px-4 py-3.5 rounded-xl bg-surface border border-gray-200 focus:outline-none focus:ring-2 focus:ring-gold text-sm" />
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold text-gray-700 mb-1.5">ملاحظات إضافية للتوصيل</label>
-              <textarea id="cust-notes" rows="2" placeholder="مثال: الأسانسير عطلان، اتصل عند الوصول، سلم البواب..."
-                class="w-full px-4 py-3.5 rounded-xl bg-surface border border-gray-200 focus:outline-none focus:ring-2 focus:ring-gold text-sm"></textarea>
-            </div>
-
-            <!-- إضافة نقطة ولاء مباشرة -->
-            <label class="flex items-center gap-3 p-3.5 rounded-xl bg-surface border border-gray-200 cursor-pointer">
-              <input id="cust-add-point" type="checkbox" checked class="w-5 h-5 accent-obsidian rounded shrink-0" />
-              <div class="text-xs">
-                <div class="font-bold text-obsidian">تسجيل توصيلة الآن وإضافة (+1 نقطة ولاء)</div>
-                <div class="text-gray-500">تُسجّل هذه التوصيلة فوراً باسمك في السجل.</div>
+              <div>
+                <label class="block text-xs font-extrabold text-gray-700 mb-1">العنوان / اسم الشارع *</label>
+                <input id="custAddress" type="text" required placeholder="مثال: شارع مصطفى كامل، عمارة 14"
+                  class="w-full bg-gray-50 border border-gray-300 rounded-2xl px-4 py-3 text-sm font-bold focus:outline-none focus:border-[#C5A059]" />
               </div>
-            </label>
+            </div>
 
-            <button type="submit" class="w-full py-4 rounded-xl bg-obsidian text-gold font-bold text-base shadow-lg hover:bg-black active:scale-[0.99] transition flex items-center justify-center gap-2">
-              <i class="fa-solid fa-floppy-disk"></i>
-              <span>حفظ العميل والموقع</span>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-extrabold text-gray-700 mb-1">الدور</label>
+                <input id="custFloor" type="text" placeholder="مثال: الدور الثالث"
+                  class="w-full bg-gray-50 border border-gray-300 rounded-2xl px-4 py-3 text-sm font-bold focus:outline-none focus:border-[#C5A059]" />
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold text-gray-700 mb-1">رقم الشقة</label>
+                <input id="custFlat" type="text" placeholder="مثال: شقة 6"
+                  class="w-full bg-gray-50 border border-gray-300 rounded-2xl px-4 py-3 text-sm font-bold focus:outline-none focus:border-[#C5A059]" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-extrabold text-gray-700 mb-1">أقرب علامة مميزة للوصول السريع</label>
+              <input id="custLandmark" type="text" placeholder="مثال: بجوار سوبر ماركت، أمام المسجد"
+                class="w-full bg-gray-50 border border-gray-300 rounded-2xl px-4 py-3 text-sm font-bold focus:outline-none focus:border-[#C5A059]" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-extrabold text-gray-700 mb-1">ملاحظات خاصة (اختياري)</label>
+              <textarea id="custNotes" rows="2" placeholder="مثال: الأسانسير لا يعمل / يرجى الرن قبل الصعود"
+                class="w-full bg-gray-50 border border-gray-300 rounded-2xl px-4 py-3 text-sm font-bold focus:outline-none focus:border-[#C5A059]"></textarea>
+            </div>
+
+            <!-- GPS Location Capture -->
+            <div class="bg-[#141414] text-white rounded-2xl p-4 space-y-2.5 border border-[#2B2B2B]">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <p class="text-xs font-extrabold gold-text">موقع العميل على الخريطة (GPS)</p>
+                  <p id="gpsStatusText" class="text-[11px] text-gray-300 mt-0.5">اضغط الزر وأنت أمام عمارة العميل لتسجيل الموقع</p>
+                </div>
+                <button type="button" id="captureGpsBtn" class="gold-gradient text-black text-xs font-black px-3.5 py-2.5 rounded-xl shrink-0 shadow">
+                  تحديد موقعي الآن
+                </button>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="custLat" type="text" placeholder="خط العرض (Lat)" readonly class="bg-[#222] border border-[#333] rounded-xl px-3 py-2 text-[11px] text-gray-300 font-mono" />
+                <input id="custLng" type="text" placeholder="خط الطول (Lng)" readonly class="bg-[#222] border border-[#333] rounded-xl px-3 py-2 text-[11px] text-gray-300 font-mono" />
+              </div>
+            </div>
+
+            <button type="submit" id="saveCustomerBtn" class="w-full bg-[#111111] hover:bg-black text-white font-black py-4 rounded-2xl text-base shadow-lg border-2 border-[#C5A059] transition">
+              حفظ بيانات العميل + إضافة نقطة
             </button>
           </form>
         </div>
       </section>
 
-      <!-- ====================================================
-           تبويب 3: ترتيب العملاء المميزين والولاء (VIP)
-      ===================================================== -->
-      <section id="tab-vip" class="tab-panel hidden space-y-5">
-        <div class="bg-obsidian text-white rounded-3xl p-5 sm:p-6 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 class="text-xl font-extrabold flex items-center gap-2">
-              <i class="fa-solid fa-crown text-gold"></i>
-              ترتيب العملاء المميزين والولاء
-            </h2>
-            <p class="text-xs text-gray-300 mt-1">أكثر العملاء طلباً لإرسال كروت الخصم والهدايا لهم</p>
+      <!-- TAB 3: LOYALTY LEADERBOARD -->
+      <section id="tabLoyalty" class="hidden space-y-4">
+        <div class="black-card rounded-3xl p-4 border border-[#2B2B2B] shadow-md">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base font-black text-white">أكثر العملاء ولاءً (VIP)</h2>
+              <p class="text-[11px] text-gray-400">كل توصيلة = نقطة ولاء ★ لإرسال كروت الخصم</p>
+            </div>
+            <button id="exportCsvBtn" class="gold-gradient text-black text-xs font-black px-3 py-2 rounded-xl shrink-0">
+              تصدير CSV
+            </button>
           </div>
-          <button onclick="exportVIPCSV()" class="px-4 py-3 rounded-xl gold-gradient text-obsidian font-bold text-xs shadow hover:opacity-95 transition flex items-center justify-center gap-2 shrink-0">
-            <i class="fa-solid fa-file-csv text-sm"></i>
-            <span>تصدير قائمة العملاء (CSV)</span>
-          </button>
-        </div>
-
-        <!-- فلتر الفترة الزمنية -->
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="inline-flex bg-white p-1 rounded-xl border border-gray-200 shadow-sm">
-            <button data-period="all" onclick="setVIPPeriod('all')" class="vip-period-btn px-4 py-2 rounded-lg text-xs font-bold transition">الكل</button>
-            <button data-period="month" onclick="setVIPPeriod('month')" class="vip-period-btn px-4 py-2 rounded-lg text-xs font-bold transition">هذا الشهر</button>
-            <button data-period="year" onclick="setVIPPeriod('year')" class="vip-period-btn px-4 py-2 rounded-lg text-xs font-bold transition">هذا العام</button>
-          </div>
-          <div class="text-xs text-gray-500 flex flex-wrap gap-2">
-            <span class="px-2.5 py-1 rounded-full bg-gray-200 text-gray-700 font-bold">1–4 جديد</span>
-            <span class="px-2.5 py-1 rounded-full bg-slate-300 text-slate-800 font-bold">5–9 فضي</span>
-            <span class="px-2.5 py-1 rounded-full bg-amber-200 text-amber-900 font-bold">10–19 ذهبي</span>
-            <span class="px-2.5 py-1 rounded-full bg-obsidian text-gold font-bold">+20 VIP</span>
+          <div class="flex gap-2">
+            <button data-period="all" class="loyalty-filter flex-1 py-2 rounded-xl text-xs font-bold gold-gradient text-black">كل الوقت</button>
+            <button data-period="month" class="loyalty-filter flex-1 py-2 rounded-xl text-xs font-bold bg-[#262626] text-gray-300">هذا الشهر</button>
+            <button data-period="year" class="loyalty-filter flex-1 py-2 rounded-xl text-xs font-bold bg-[#262626] text-gray-300">هذه السنة</button>
           </div>
         </div>
-
-        <!-- قائمة الترتيب -->
-        <div id="vip-list" class="space-y-3">
-          <!-- يتم تعبئتها تلقائياً -->
-        </div>
+        <div id="loyaltyList" class="space-y-3"></div>
       </section>
 
-      <!-- ====================================================
-           تبويب 4: سجل التوصيلات
-      ===================================================== -->
-      <section id="tab-logs" class="tab-panel hidden space-y-4">
-        <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <!-- TAB 4: DELIVERY LOG -->
+      <section id="tabLogs" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm flex items-center justify-between">
           <div>
-            <h2 class="text-lg font-extrabold text-obsidian flex items-center gap-2">
-              <i class="fa-solid fa-clock-rotate-left text-gold-dark"></i>
-              سجل التوصيلات
-            </h2>
-            <p class="text-xs text-gray-500">آخر التوصيلات المسجلة وأسماء المندوبين والتوقيت</p>
+            <h2 class="text-base font-black text-gray-900">سجل التوصيلات</h2>
+            <p class="text-xs text-gray-500">كل التوصيلات المسجلة بواسطة الطيارين والصيادلة</p>
           </div>
-          <span id="logs-count-badge" class="self-start sm:self-auto px-3 py-1 rounded-full bg-surface text-xs font-bold text-obsidian">0 توصيلة</span>
+          <span id="logsCountBadge" class="bg-[#111] gold-text text-xs font-black px-3 py-1.5 rounded-xl">0</span>
         </div>
-
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-          <div class="overflow-x-auto">
-            <table class="w-full text-right border-collapse">
-              <thead>
-                <tr class="bg-surface text-[11px] text-gray-500 border-b border-gray-200">
-                  <th class="py-3 px-4 font-bold">التاريخ / الوقت</th>
-                  <th class="py-3 px-4 font-bold">العميل</th>
-                  <th class="py-3 px-4 font-bold">رقم التليفون</th>
-                  <th class="py-3 px-4 font-bold">المندوب / الموظف</th>
-                  <th class="py-3 px-4 font-bold text-center">النقاط</th>
-                </tr>
-              </thead>
-              <tbody id="logs-table-body" class="divide-y divide-gray-100 text-sm">
-                <!-- يتم تعبئتها تلقائياً -->
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <div id="logsList" class="space-y-2.5"></div>
       </section>
 
-      <!-- ====================================================
-           تبويب 5: الإدارة وملكية البيانات
-      ===================================================== -->
-      <section id="tab-admin" class="tab-panel hidden space-y-5">
-        <div id="admin-access-denied" class="hidden bg-white rounded-3xl p-8 text-center border border-gray-200 shadow-sm">
-          <div class="w-16 h-16 rounded-2xl bg-red-50 text-red-500 flex items-center justify-center mx-auto mb-3">
-            <i class="fa-solid fa-lock text-2xl"></i>
+      <!-- TAB 5: ADMIN & DATA OWNERSHIP -->
+      <section id="tabAdmin" class="hidden space-y-4">
+        <!-- Customer Management & Quick Delete -->
+        <div class="bg-white rounded-3xl p-5 border border-gray-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-black text-gray-900">إدارة وحذف العملاء</h2>
+              <p class="text-xs text-gray-500">ابحث عن أي عميل واحذفه نهائياً من قاعدة البيانات</p>
+            </div>
+            <span id="adminCustomerCountBadge" class="bg-red-50 text-red-700 border border-red-200 text-xs font-black px-2.5 py-1 rounded-xl">0 عميل</span>
           </div>
-          <h3 class="text-lg font-bold text-obsidian">للمدير فقط</h3>
-          <p class="text-sm text-gray-500 mt-1">يرجى تسجيل الدخول بحساب المدير (شريف) لإدارة الموظفين والنسخ الاحتياطي والمزامنة السحابية.</p>
+          <input id="adminCustomerSearch" type="search" placeholder="ابحث بالاسم أو رقم التليفون لحذف عميل..."
+            class="w-full bg-gray-100 rounded-xl px-4 py-2.5 text-sm font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-red-400" />
+          <div id="adminCustomersList" class="space-y-2 max-h-80 overflow-y-auto pl-1"></div>
         </div>
 
-        <div id="admin-content" class="space-y-5">
-          <!-- إدارة الموظفين والأرقام السرية -->
-          <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-gray-100">
-            <div class="mb-4">
-              <h2 class="text-lg font-extrabold text-obsidian flex items-center gap-2">
-                <i class="fa-solid fa-users-gear text-gold-dark"></i>
-                إدارة الموظفين والأرقام السرية (PIN)
-              </h2>
-              <p class="text-xs text-gray-500 mt-0.5">
-                أضف مندوباً جديداً أو احذف مندوباً سابقاً في أي وقت. كل بيانات العملاء تظل محفوظة باسم الصيدلية.
-              </p>
-            </div>
-
-            <form id="add-staff-form" class="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-5 p-4 rounded-2xl bg-surface border border-gray-200">
-              <input id="staff-name" type="text" required placeholder="الاسم بالكامل"
-                class="px-3.5 py-2.5 rounded-xl bg-white border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold" />
-              <select id="staff-role" class="px-3.5 py-2.5 rounded-xl bg-white border border-gray-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-gold">
-                <option value="مندوب توصيل">مندوب توصيل</option>
-                <option value="صيدلي">صيدلي</option>
-                <option value="مدير">مدير</option>
-              </select>
-              <input id="staff-pin" type="text" inputmode="numeric" required maxlength="6" placeholder="رقم سري (4 أرقام)"
-                class="px-3.5 py-2.5 rounded-xl bg-white border border-gray-200 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-gold" />
-              <button type="submit" class="py-2.5 px-4 rounded-xl bg-obsidian text-gold font-bold text-sm hover:bg-black transition">
-                + إضافة موظف
-              </button>
-            </form>
-
-            <div id="staff-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <!-- يتم تعبئتها تلقائياً -->
-            </div>
+        <!-- Staff Management -->
+        <div class="bg-white rounded-3xl p-5 border border-gray-200 shadow-sm space-y-3">
+          <div>
+            <h2 class="text-base font-black text-gray-900">إدارة الطيارين والصيادلة</h2>
+            <p class="text-xs text-gray-500">أضف طياراً جديداً أو احذف طياراً سابقاً لإيقاف دخوله فوراً مع بقاء كل بيانات العملاء لديك</p>
           </div>
+          <form id="addStaffForm" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="newStaffName" type="text" required placeholder="الاسم (مثال: يوسف)" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2.5 text-sm font-bold" />
+            <input id="newStaffPin" type="text" required inputmode="numeric" maxlength="6" placeholder="PIN (مثال: 3333)" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2.5 text-sm font-bold" />
+            <select id="newStaffRole" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2.5 text-sm font-bold">
+              <option value="طيار">طيار توصيل</option>
+              <option value="صيدلي">صيدلي</option>
+              <option value="مدير">مدير</option>
+            </select>
+            <button type="submit" class="sm:col-span-3 gold-gradient text-black font-black py-2.5 rounded-xl text-sm">
+              + إضافة موظف / طيار جديد
+            </button>
+          </form>
+          <div id="staffList" class="space-y-2 pt-2"></div>
+        </div>
 
-          <!-- إدارة وحذف العملاء -->
-          <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-gray-100">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-              <div>
-                <h2 class="text-lg font-extrabold text-obsidian flex items-center gap-2">
-                  <i class="fa-solid fa-user-xmark text-red-500"></i>
-                  إدارة وحذف العملاء
-                </h2>
-                <p class="text-xs text-gray-500 mt-0.5">
-                  ابحث عن أي عميل واحذف بياناته بضغطة واحدة (للمدير والصيدلي فقط).
-                </p>
-              </div>
-              <span id="admin-customers-count" class="self-start sm:self-auto px-3 py-1 rounded-full bg-surface text-xs font-bold text-obsidian">0 عميل</span>
-            </div>
-
-            <div class="relative mb-4">
-              <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
-              <input id="admin-customer-search" type="text" placeholder="ابحث بالاسم أو رقم التليفون أو المنطقة..."
-                class="w-full pr-10 pl-4 py-3 rounded-xl bg-surface border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold transition" />
-            </div>
-
-            <div id="admin-customers-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-96 overflow-y-auto pr-1">
-              <!-- يتم تعبئتها تلقائياً -->
-            </div>
+        <!-- Backup & Export -->
+        <div class="bg-white rounded-3xl p-5 border border-gray-200 shadow-sm space-y-3">
+          <h2 class="text-base font-black text-gray-900">النسخ الاحتياطي وملكية البيانات</h2>
+          <p class="text-xs text-gray-500">احتفظ بنسخة من قاعدة بيانات عملائك في أي وقت على جهازك</p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="exportJsonBtn" class="bg-[#111] text-white font-bold py-3 rounded-2xl text-xs border border-[#C5A059]">تنزيل نسخة JSON</button>
+            <button id="exportCsvAdminBtn" class="gold-gradient text-black font-black py-3 rounded-2xl text-xs">تنزيل Excel / CSV</button>
           </div>
-
-          <!-- النسخ الاحتياطي وملكية البيانات -->
-          <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-gray-100">
-            <h2 class="text-lg font-extrabold text-obsidian flex items-center gap-2 mb-1">
-              <i class="fa-solid fa-database text-gold-dark"></i>
-              النسخ الاحتياطي وملكية البيانات
-            </h2>
-            <p class="text-xs text-gray-500 mb-4">
-              حمّل نسخة كاملة من قاعدة بيانات عملاء الصيدلية في أي وقت أو استعد نسخة سابقة.
-            </p>
-            <div class="flex flex-wrap gap-3">
-              <button onclick="exportAllCustomersCSV()" class="px-4 py-3 rounded-xl bg-obsidian text-gold font-bold text-xs hover:bg-black transition flex items-center gap-2">
-                <i class="fa-solid fa-file-csv"></i> تصدير العملاء (CSV)
-              </button>
-              <button onclick="exportFullJSON()" class="px-4 py-3 rounded-xl gold-gradient text-obsidian font-bold text-xs hover:opacity-95 transition flex items-center gap-2">
-                <i class="fa-solid fa-download"></i> تحميل نسخة احتياطية (JSON)
-              </button>
-              <label class="px-4 py-3 rounded-xl bg-surface border border-gray-300 text-obsidian font-bold text-xs hover:bg-gray-200 transition flex items-center gap-2 cursor-pointer">
-                <i class="fa-solid fa-upload"></i> استيراد نسخة احتياطية (JSON)
-                <input type="file" accept=".json" onchange="importFullJSON(event)" class="hidden" />
-              </label>
-            </div>
+          <div class="pt-1">
+            <label class="block text-xs font-bold text-gray-700 mb-1">استعادة نسخة JSON محفوظة</label>
+            <input id="importJsonInput" type="file" accept=".json" class="w-full text-xs bg-gray-50 border border-gray-300 rounded-xl p-2" />
           </div>
+        </div>
 
-          <!-- إعدادات المزامنة السحابية (Firebase RTDB) -->
-          <div class="bg-obsidian text-white rounded-3xl p-5 sm:p-6 shadow-md border border-gold/30">
-            <div class="mb-3">
-              <h2 class="text-lg font-extrabold flex items-center gap-2">
-                <i class="fa-solid fa-cloud text-gold"></i>
-                المزامنة السحابية بين الموبايلات (Firebase)
-              </h2>
-              <p class="text-xs text-gray-300 mt-1">
-                الصق رابط قاعدة بيانات Firebase Realtime Database بالأسفل ليتم تحديث بيانات العملاء لحظياً على موبايلات جميع المناديب والصيادلة.
-              </p>
-            </div>
-            <div class="space-y-3">
-              <input id="firebase-url-input" type="url" dir="ltr" placeholder="https://your-pharmacy-app-default-rtdb.firebaseio.com"
-                class="w-full px-4 py-3 rounded-xl bg-charcoal border border-white/15 text-white text-xs font-mono text-left focus:outline-none focus:ring-2 focus:ring-gold" />
-              <div class="flex flex-wrap gap-2">
-                <button onclick="saveFirebaseUrl()" class="px-4 py-2.5 rounded-xl gold-gradient text-obsidian font-bold text-xs hover:opacity-95 transition">
-                  حفظ وتفعيل المزامنة
-                </button>
-                <button onclick="syncFromCloud(true)" class="px-4 py-2.5 rounded-xl bg-white/10 text-white font-bold text-xs hover:bg-white/20 transition">
-                  سحب البيانات من السحابة
-                </button>
-                <button onclick="pushToCloud(true)" class="px-4 py-2.5 rounded-xl bg-white/10 text-white font-bold text-xs hover:bg-white/20 transition">
-                  رفع البيانات للسحابة
-                </button>
-              </div>
-              <p class="text-[11px] text-gray-400">
-                ملاحظة: يعمل التطبيق بشكل طبيعي تماماً بدون إنترنت باستخدام الحفظ المحلي حتى تقوم بربطه بالسحابة.
-              </p>
-            </div>
+        <!-- Firebase Sync Configuration -->
+        <div class="bg-[#141414] text-white rounded-3xl p-5 border border-[#2B2B2B] space-y-3">
+          <h2 class="text-base font-black gold-text">المزامنة السحابية المباشرة (Firebase)</h2>
+          <p class="text-xs text-gray-400 leading-relaxed">
+            يعمل التطبيق الآن بالحفظ المحلي. لربط جميع هواتف الطيارين والصيادلة بقاعدة بيانات واحدة لحظياً، الصق رابط <strong>Firebase Realtime Database URL</strong> أدناه.
+          </p>
+          <input id="firebaseUrlInput" type="url" dir="ltr" placeholder="https://your-project-default-rtdb.firebaseio.com"
+            class="w-full bg-[#222] border border-[#333] rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#C5A059]" />
+          <div class="flex gap-2">
+            <button id="saveFirebaseBtn" class="flex-1 gold-gradient text-black font-black py-2.5 rounded-xl text-xs">حفظ وتفعيل المزامنة</button>
+            <button id="syncNowBtn" class="flex-1 bg-[#262626] text-white font-bold py-2.5 rounded-xl text-xs border border-[#444]">مزامنة الآن</button>
           </div>
         </div>
       </section>
 
     </main>
 
-    <!-- شريط التنقل السفلي للموبايل -->
-    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-obsidian text-gray-400 border-t border-gold/25 z-40 px-2 py-1.5 shadow-2xl">
-      <div class="grid grid-cols-5 gap-1">
-        <button data-tab="home" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition">
-          <i class="fa-solid fa-magnifying-glass text-base"></i>
-          <span class="text-[10px] font-bold mt-0.5">البحث</span>
+    <!-- Bottom Navigation -->
+    <nav class="fixed bottom-0 inset-x-0 bg-[#111111] border-t border-[#2A2A2A] z-40">
+      <div class="max-w-3xl mx-auto grid grid-cols-5">
+        <button data-tab="tabSearch" class="nav-btn tab-active py-2.5 flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15z"/></svg>
+          <span>بحث</span>
         </button>
-        <button data-tab="add" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition">
-          <i class="fa-solid fa-location-dot text-base"></i>
-          <span class="text-[10px] font-bold mt-0.5">إضافة</span>
+        <button data-tab="tabAdd" class="nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-gray-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+          <span>إضافة عميل</span>
         </button>
-        <button data-tab="vip" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition">
-          <i class="fa-solid fa-crown text-base"></i>
-          <span class="text-[10px] font-bold mt-0.5">الولاء</span>
+        <button data-tab="tabLoyalty" class="nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-gray-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z"/></svg>
+          <span>الولاء</span>
         </button>
-        <button data-tab="logs" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition">
-          <i class="fa-solid fa-clock-rotate-left text-base"></i>
-          <span class="text-[10px] font-bold mt-0.5">السجل</span>
+        <button data-tab="tabLogs" class="nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-gray-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/></svg>
+          <span>السجل</span>
         </button>
-        <button data-tab="admin" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition">
-          <i class="fa-solid fa-shield-halved text-base"></i>
-          <span class="text-[10px] font-bold mt-0.5">الإدارة</span>
+        <button id="adminNavBtn" data-tab="tabAdmin" class="nav-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-gray-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span>الإدارة</span>
         </button>
       </div>
     </nav>
   </div>
 
-  <!-- ========================================================
-       منطق التطبيق (JavaScript)
-  ========================================================= -->
   <script>
-    const STORAGE_KEY = 'sherif_shaban_delivery_hub_ar_v1';
-    const FB_URL_KEY = 'sherif_shaban_firebase_rtdb_url';
+    const STORAGE_KEY = 'sherif_pharmacy_delivery_hub_ar_v1';
+    const FIREBASE_KEY = 'sherif_pharmacy_firebase_url';
 
-    // بيانات تجريبية افتراضية
-    const DEFAULT_STATE = {
+    const DEFAULT_DATA = {
       staff: [
-        { id: 'sherif', name: 'شريف شعبان', role: 'مدير', pin: '1234' },
-        { id: 'pharm1', name: 'د. منى', role: 'صيدلي', pin: '2222' },
-        { id: 'drv1', name: 'أحمد حسن', role: 'مندوب توصيل', pin: '1111' },
-        { id: 'drv2', name: 'يوسف علي', role: 'مندوب توصيل', pin: '3333' }
+        { id: 'st-1', name: 'د. شريف شعبان', role: 'مدير', pin: '1234' },
+        { id: 'st-2', name: 'د. مختار', role: 'صيدلي', pin: '2222' },
+        { id: 'st-3', name: 'د. صبحي', role: 'صيدلي', pin: '4444' },
+        { id: 'st-4', name: 'ضيف', role: 'طيار', pin: '1111' },
+        { id: 'st-5', name: 'يوسف', role: 'طيار', pin: '3333' }
       ],
       customers: [
         {
-          id: 'c1',
-          name: 'د. طارق السيد',
-          phone: '01001234567',
-          area: 'سيدي جابر',
-          street: '18 شارع بورسعيد، برج رويال',
-          floor: '5',
-          flat: '14',
-          landmark: 'بجوار مسجد محطة سيدي جابر',
-          notes: 'اتصل قبل الوصول. الأسانسير يعمل.',
-          payment: 'كاش',
-          lat: '31.2193',
-          lng: '29.9416',
-          mapsUrl: 'https://www.google.com/maps?q=31.2193,29.9416',
-          cardSent: true,
-          createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 45).toISOString(),
-          createdBy: 'أحمد حسن'
-        },
-        {
-          id: 'c2',
-          name: 'أ. نادية منصور',
-          phone: '01229876543',
-          area: 'سموحة',
-          street: '12 شارع فوزي معاذ',
-          floor: '2',
-          flat: '6',
-          landmark: 'أعلى كافيه سيلانترو، بجوار البنك',
-          notes: 'تفضل الدفع بالفيزا. البواب اسمه عم محمد.',
-          payment: 'فيزا',
-          lat: '31.2156',
-          lng: '29.9498',
-          mapsUrl: 'https://www.google.com/maps?q=31.2156,29.9498',
-          cardSent: false,
-          createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 20).toISOString(),
-          createdBy: 'يوسف علي'
-        },
-        {
-          id: 'c3',
-          name: 'م. كريم فتحي',
-          phone: '01115558899',
+          id: 'c-1',
+          phone: '01012345678',
+          name: 'أ. أحمد محمود',
           area: 'فلمنج',
-          street: '45 شارع مصطفى كامل (الترام)',
-          floor: '7',
-          flat: '22',
-          landmark: 'أمام محطة ترام فلمنج مباشرة',
-          notes: 'الجرس لا يعمل، يرجى الاتصال بالموبايل.',
-          payment: 'انستا باي',
-          lat: '31.2335',
-          lng: '29.9612',
-          mapsUrl: 'https://www.google.com/maps?q=31.2335,29.9612',
+          address: 'شارع مصطفى كامل، عمارة 14',
+          floor: 'الدور 3',
+          flat: 'شقة 6',
+          landmark: 'بجوار كارفور إكسبرس',
+          notes: 'يرجى الرن على الموبايل عند الوصول',
+          lat: '31.23670',
+          lng: '29.96320',
+          points: 12,
           cardSent: false,
-          createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(),
-          createdBy: 'أحمد حسن'
+          createdAt: new Date(Date.now() - 86400000 * 15).toISOString(),
+          updatedBy: 'ضيف'
+        },
+        {
+          id: 'c-2',
+          phone: '01298765432',
+          name: 'مدام منى السيد',
+          area: 'جليم',
+          address: 'شارع عبد السلام عارف، برج الصفوة',
+          floor: 'الدور 5',
+          flat: 'شقة 12',
+          landmark: 'أمام كافيه جليم',
+          notes: 'الأسانسير يمين المدخل',
+          lat: '31.24120',
+          lng: '29.96850',
+          points: 8,
+          cardSent: true,
+          createdAt: new Date(Date.now() - 86400000 * 10).toISOString(),
+          updatedBy: 'يوسف'
         }
       ],
       logs: [
-        { id: 'l1', customerId: 'c1', customerName: 'د. طارق السيد', customerPhone: '01001234567', driverName: 'أحمد حسن', timestamp: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(), points: 1 },
-        { id: 'l2', customerId: 'c1', customerName: 'د. طارق السيد', customerPhone: '01001234567', driverName: 'يوسف علي', timestamp: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(), points: 1 },
-        { id: 'l3', customerId: 'c1', customerName: 'د. طارق السيد', customerPhone: '01001234567', driverName: 'أحمد حسن', timestamp: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(), points: 1 },
-        { id: 'l4', customerId: 'c1', customerName: 'د. طارق السيد', customerPhone: '01001234567', driverName: 'أحمد حسن', timestamp: new Date(Date.now() - 1000 * 60 * 60 * 24 * 22).toISOString(), points: 1 },
-        { id: 'l5', customerId: 'c1', customerName: 'د. طارق السيد', customerPhone: '01001234567', driverName: 'يوسف علي', timestamp: new Date(Date.now() - 1000 * 60 * 60 * 24 * 35).toISOString(), points: 1 },
-        { id: 'l6', customerId: 'c2', customerName: 'أ. نادية منصور', customerPhone: '01229876543', driverName: 'يوسف علي', timestamp: new Date(Date.now() - 1000 * 60 * 60 * 5).toISOString(), points: 1 },
-        { id: 'l7', customerId: 'c2', customerName: 'أ. نادية منصور', customerPhone: '01229876543', driverName: 'أحمد حسن', timestamp: new Date(Date.now() - 1000 * 60 * 60 * 24 * 8).toISOString(), points: 1 },
-        { id: 'l8', customerId: 'c3', customerName: 'م. كريم فتحي', customerPhone: '01115558899', driverName: 'أحمد حسن', timestamp: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(), points: 1 }
+        {
+          id: 'l-1',
+          customerId: 'c-1',
+          customerName: 'أ. أحمد محمود',
+          customerPhone: '01012345678',
+          driverName: 'ضيف',
+          timestamp: new Date().toISOString()
+        }
       ]
     };
 
-    let state = loadState();
+    let appData = loadData();
     let currentUser = null;
-    let activeTab = 'home';
-    let vipPeriod = 'all';
-    let firebaseUrl = localStorage.getItem(FB_URL_KEY) || '';
+    let currentLoyaltyPeriod = 'all';
 
-    // --------------------------------------------------------
-    // حفظ واسترجاع البيانات (محلي + Firebase اختياري)
-    // --------------------------------------------------------
-    function loadState() {
+    function loadData() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.customers) && Array.isArray(parsed.staff)) {
+          if (parsed && Array.isArray(parsed.staff) && Array.isArray(parsed.customers)) {
+            if (!Array.isArray(parsed.logs)) parsed.logs = [];
             return parsed;
           }
         }
-      } catch (e) {
-        console.warn('خطأ في قراءة البيانات المحلية:', e);
-      }
-      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_DATA));
     }
 
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        console.warn('خطأ في حفظ البيانات المحلية:', e);
-      }
-      if (firebaseUrl) {
-        pushToCloud(false);
-      }
+    function saveData(pushCloud = true) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      if (pushCloud) pushToFirebase();
     }
 
-    function updateSyncBadge(statusText, dotColorClass) {
-      const label = document.getElementById('sync-label');
-      const dot = document.getElementById('sync-dot');
-      if (label && dot) {
-        label.textContent = statusText;
-        dot.className = `w-2 h-2 rounded-full ${dotColorClass}`;
-      }
+    function getFirebaseUrl() {
+      const url = (localStorage.getItem(FIREBASE_KEY) || '').trim();
+      return url ? url.replace(/\/+$/, '') : '';
     }
 
-    async function pushToCloud(showMessage = false) {
-      if (!firebaseUrl) {
-        if (showMessage) showToast('يرجى إدخال رابط Firebase أولاً.', 'warning');
+    async function pushToFirebase() {
+      const base = getFirebaseUrl();
+      const badge = document.getElementById('syncStatusBadge');
+      if (!base) {
+        badge.textContent = 'حفظ محلي';
+        badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-amber-900/50 text-amber-300 border border-amber-700/50 shrink-0';
         return;
       }
-      const cleanUrl = firebaseUrl.replace(/\/+$/, '') + '/sherif_delivery_hub.json';
       try {
-        updateSyncBadge('جاري الرفع...', 'bg-amber-400 animate-pulse');
-        const res = await fetch(cleanUrl, {
+        const res = await fetch(`${base}/deliveryHub.json`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(state)
+          body: JSON.stringify(appData)
         });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        updateSyncBadge('متزامن سحابياً', 'bg-emerald-400');
-        if (showMessage) showToast('تم رفع البيانات إلى السحابة بنجاح!', 'success');
-      } catch (err) {
-        updateSyncBadge('خطأ مزامنة', 'bg-red-400');
-        if (showMessage) showToast('فشل الرفع للسحابة. تأكد من الرابط والإعدادات.', 'error');
-      }
-    }
-
-    async function syncFromCloud(showMessage = false) {
-      if (!firebaseUrl) {
-        if (showMessage) showToast('يرجى إدخال رابط Firebase أولاً.', 'warning');
-        return;
-      }
-      const cleanUrl = firebaseUrl.replace(/\/+$/, '') + '/sherif_delivery_hub.json';
-      try {
-        updateSyncBadge('جاري السحب...', 'bg-amber-400 animate-pulse');
-        const res = await fetch(cleanUrl);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const remote = await res.json();
-        if (remote && Array.isArray(remote.customers)) {
-          state = remote;
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          renderAll();
-          updateSyncBadge('متزامن سحابياً', 'bg-emerald-400');
-          if (showMessage) showToast('تم تحديث أحدث البيانات من السحابة!', 'success');
-        } else {
-          updateSyncBadge('السحابة فارغة', 'bg-amber-400');
-          if (showMessage) showToast('السحابة فارغة. اضغط "رفع البيانات للسحابة" أولاً.', 'warning');
+        if (res.ok) {
+          badge.textContent = 'متصل بالسحابة';
+          badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-900/60 text-emerald-300 border border-emerald-700/60 shrink-0';
         }
       } catch (err) {
-        updateSyncBadge('خطأ مزامنة', 'bg-red-400');
-        if (showMessage) showToast('تعذر الاتصال بالسحابة. تأكد من الرابط.', 'error');
+        badge.textContent = 'غير متصل';
+        badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-red-900/60 text-red-300 border border-red-700/60 shrink-0';
       }
     }
 
-    function saveFirebaseUrl() {
-      const val = document.getElementById('firebase-url-input').value.trim();
-      firebaseUrl = val;
-      if (val) {
-        localStorage.setItem(FB_URL_KEY, val);
-        showToast('تم حفظ رابط Firebase! جاري المزامنة...', 'success');
-        syncFromCloud(true);
+    async function pullFromFirebase() {
+      const base = getFirebaseUrl();
+      if (!base) return false;
+      try {
+        const res = await fetch(`${base}/deliveryHub.json`);
+        if (!res.ok) return false;
+        const remote = await res.json();
+        if (remote && Array.isArray(remote.staff) && Array.isArray(remote.customers)) {
+          if (!Array.isArray(remote.logs)) remote.logs = [];
+          appData = remote;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+          renderAll();
+          document.getElementById('syncStatusBadge').textContent = 'متصل بالسحابة';
+          document.getElementById('syncStatusBadge').className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-900/60 text-emerald-300 border border-emerald-700/60 shrink-0';
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    let toastTimer;
+    function showToast(msg, type = 'success') {
+      const el = document.getElementById('toast');
+      const icon = document.getElementById('toastIcon');
+      const text = document.getElementById('toastMsg');
+      text.textContent = msg;
+      el.className = 'fixed top-4 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl shadow-2xl text-sm font-bold flex items-center gap-2 transition-all duration-300 max-w-[92vw]';
+      if (type === 'error') {
+        el.classList.add('bg-red-600', 'text-white');
+        icon.textContent = '✕';
+      } else if (type === 'info') {
+        el.classList.add('bg-[#111]', 'text-[#DFC285]', 'border', 'border-[#C5A059]');
+        icon.textContent = '★';
       } else {
-        localStorage.removeItem(FB_URL_KEY);
-        updateSyncBadge('حفظ محلي', 'bg-emerald-400');
-        showToast('تم التحويل إلى وضع الحفظ المحلي.', 'info');
+        el.classList.add('bg-emerald-600', 'text-white');
+        icon.textContent = '✓';
       }
-    }
-
-    // --------------------------------------------------------
-    // الإشعارات ونافذة التأكيد
-    // --------------------------------------------------------
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      const colors = {
-        success: 'bg-obsidian text-white border-gold',
-        error: 'bg-red-600 text-white border-red-400',
-        warning: 'bg-amber-500 text-obsidian border-amber-300',
-        info: 'bg-charcoal text-white border-gray-600'
-      };
-      const icons = {
-        success: 'fa-circle-check text-gold',
-        error: 'fa-circle-xmark text-white',
-        warning: 'fa-triangle-exclamation text-obsidian',
-        info: 'fa-circle-info text-gold'
-      };
-      const el = document.createElement('div');
-      el.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl border text-sm font-bold transition-all duration-300 ${colors[type] || colors.info}`;
-      el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-base"></i><span class="flex-1">${escapeHtml(message)}</span>`;
-      container.appendChild(el);
-      setTimeout(() => {
-        el.classList.add('opacity-0', '-translate-y-2');
-        setTimeout(() => el.remove(), 300);
-      }, 3200);
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
     }
 
     let confirmCallback = null;
-    function openConfirm(title, message, onOk) {
-      document.getElementById('confirm-title').textContent = title;
-      document.getElementById('confirm-message').textContent = message;
-      confirmCallback = onOk;
-      const modal = document.getElementById('confirm-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-    document.getElementById('confirm-cancel-btn').onclick = () => {
-      const modal = document.getElementById('confirm-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-      confirmCallback = null;
-    };
-    document.getElementById('confirm-ok-btn').onclick = () => {
-      const modal = document.getElementById('confirm-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-      if (confirmCallback) confirmCallback();
-      confirmCallback = null;
-    };
-
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+    function openConfirmModal(title, message, okLabel, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      document.getElementById('confirmOkBtn').textContent = okLabel || 'نعم، احذف';
+      confirmCallback = onConfirm;
+      const m = document.getElementById('confirmModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
     }
 
-    // --------------------------------------------------------
-    // تسجيل الدخول بالرقم السري (PIN)
-    // --------------------------------------------------------
+    document.getElementById('confirmCancelBtn').addEventListener('click', () => {
+      const m = document.getElementById('confirmModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      confirmCallback = null;
+    });
+
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      const m = document.getElementById('confirmModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      if (typeof confirmCallback === 'function') confirmCallback();
+      confirmCallback = null;
+    });
+
+    function canManageCustomers() {
+      return currentUser && (currentUser.role === 'مدير' || currentUser.role === 'صيدلي');
+    }
+
     function populateLoginSelect() {
-      const sel = document.getElementById('login-staff-select');
-      sel.innerHTML = state.staff.map(s =>
-        `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)} — ${escapeHtml(s.role)}</option>`
-      ).join('');
+      const sel = document.getElementById('loginStaffSelect');
+      sel.innerHTML = appData.staff.map(s => `<option value="${s.id}">${s.name} (${s.role})</option>`).join('');
     }
 
-    function quickFillLogin(id, pin) {
-      const sel = document.getElementById('login-staff-select');
-      if ([...sel.options].some(o => o.value === id)) {
-        sel.value = id;
-        document.getElementById('login-pin-input').value = pin;
-      } else {
-        showToast('تم تعديل أو حذف هذا الحساب التجريبي.', 'warning');
-      }
-    }
-
-    document.getElementById('login-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const staffId = document.getElementById('login-staff-select').value;
-      const pin = document.getElementById('login-pin-input').value.trim();
-      const user = state.staff.find(s => s.id === staffId && s.pin === pin);
-      if (!user) {
-        showToast('الرقم السري غير صحيح. حاول مرة أخرى.', 'error');
+    document.getElementById('loginBtn').addEventListener('click', () => {
+      const staffId = document.getElementById('loginStaffSelect').value;
+      const pin = document.getElementById('loginPinInput').value.trim();
+      const user = appData.staff.find(s => s.id === staffId);
+      if (!user || user.pin !== pin) {
+        showToast('الرقم السري غير صحيح، حاول مرة أخرى', 'error');
         return;
       }
       currentUser = user;
-      document.getElementById('login-screen').classList.add('hidden');
-      document.getElementById('app-shell').classList.remove('hidden');
-      document.getElementById('app-shell').classList.add('flex');
-      document.getElementById('header-user-name').textContent = user.name;
-      document.getElementById('header-user-role').textContent = user.role;
-      document.getElementById('login-pin-input').value = '';
-      showToast(`أهلاً بك، ${user.name}!`, 'success');
-      switchTab('home');
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      document.getElementById('appShell').classList.add('flex');
+      document.getElementById('currentUserBadge').textContent = `${user.name} • ${user.role}`;
+      document.getElementById('adminNavBtn').classList.toggle('hidden', !canManageCustomers());
+      document.getElementById('loginPinInput').value = '';
       renderAll();
+      showToast(`أهلاً بك يا ${user.name}`);
     });
 
-    function logout() {
+    document.getElementById('logoutBtn').addEventListener('click', () => {
       currentUser = null;
-      document.getElementById('app-shell').classList.add('hidden');
-      document.getElementById('app-shell').classList.remove('flex');
-      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('flex');
+      document.getElementById('loginScreen').classList.remove('hidden');
       populateLoginSelect();
+    });
+
+    // Tabs
+    function switchTab(tabId) {
+      ['tabSearch', 'tabAdd', 'tabLoyalty', 'tabLogs', 'tabAdmin'].forEach(id => {
+        document.getElementById(id).classList.toggle('hidden', id !== tabId);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.classList.toggle('tab-active', active);
+        btn.classList.toggle('text-gray-400', !active);
+      });
+      if (tabId === 'tabAdmin') renderAdmin();
+      if (tabId === 'tabLoyalty') renderLoyalty();
+      if (tabId === 'tabLogs') renderLogs();
+      if (tabId === 'tabSearch') renderCustomers();
     }
 
-    // --------------------------------------------------------
-    // التنقل بين التبويبات
-    // --------------------------------------------------------
-    document.querySelectorAll('[data-tab]').forEach(btn => {
+    document.querySelectorAll('.nav-btn').forEach(btn => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
-    function switchTab(tab) {
-      activeTab = tab;
-      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-      document.getElementById(`tab-${tab}`).classList.remove('hidden');
-
-      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
-        if (btn.dataset.tab === tab) {
-          btn.className = 'nav-tab-btn px-4 py-2.5 text-xs font-bold flex items-center gap-2 border-b-2 border-gold text-gold bg-white/5 transition';
-        } else {
-          btn.className = 'nav-tab-btn px-4 py-2.5 text-xs font-bold flex items-center gap-2 border-b-2 border-transparent text-gray-400 hover:text-white transition';
-        }
-      });
-
-      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
-        if (btn.dataset.tab === tab) {
-          btn.className = 'mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl bg-gold/15 text-gold transition';
-        } else {
-          btn.className = 'mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-gray-400 hover:text-white transition';
-        }
-      });
-
-      if (tab === 'admin') {
-        const isAdmin = currentUser && currentUser.role === 'مدير';
-        document.getElementById('admin-access-denied').classList.toggle('hidden', isAdmin);
-        document.getElementById('admin-content').classList.toggle('hidden', !isAdmin);
-        document.getElementById('firebase-url-input').value = firebaseUrl;
-      }
-
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    // --------------------------------------------------------
-    // نقاط الولاء والمستويات
-    // --------------------------------------------------------
-    function getCustomerPoints(customerId, period = 'all') {
-      const now = new Date();
-      return state.logs.reduce((sum, log) => {
-        if (log.customerId !== customerId) return sum;
-        const d = new Date(log.timestamp);
-        if (period === 'month') {
-          if (d.getMonth() !== now.getMonth() || d.getFullYear() !== now.getFullYear()) return sum;
-        } else if (period === 'year') {
-          if (d.getFullYear() !== now.getFullYear()) return sum;
-        }
-        return sum + (Number(log.points) || 1);
-      }, 0);
-    }
-
-    function getTier(points) {
-      if (points >= 20) return { name: 'VIP', class: 'bg-obsidian text-gold border-gold', icon: 'fa-crown' };
-      if (points >= 10) return { name: 'ذهبي', class: 'bg-amber-100 text-amber-900 border-amber-300', icon: 'fa-star' };
-      if (points >= 5) return { name: 'فضي', class: 'bg-slate-200 text-slate-800 border-slate-300', icon: 'fa-award' };
-      return { name: 'جديد', class: 'bg-gray-100 text-gray-600 border-gray-200', icon: 'fa-circle-dot' };
-    }
-
-    function cleanWhatsAppPhone(phone) {
-      let digits = String(phone || '').replace(/\D/g, '');
-      if (digits.startsWith('01') && digits.length === 11) {
-        digits = '20' + digits.substring(1);
-      }
-      return digits;
-    }
-
-    // --------------------------------------------------------
-    // عرض جميع البيانات
-    // --------------------------------------------------------
-    function renderAll() {
-      populateLoginSelect();
-      renderStats();
-      renderCustomers();
-      renderVIP();
-      renderLogs();
-      renderStaff();
-      renderAdminCustomers();
-      if (firebaseUrl) {
-        updateSyncBadge('جاهز للسحابة', 'bg-emerald-400');
-      } else {
-        updateSyncBadge('حفظ محلي', 'bg-emerald-400');
-      }
-    }
-
+    // Stats & Customer List
     function renderStats() {
-      document.getElementById('stat-total-customers').textContent = state.customers.length;
-      document.getElementById('stat-total-deliveries').textContent = state.logs.length;
-      const vipCount = state.customers.filter(c => getCustomerPoints(c.id) >= 5).length;
-      document.getElementById('stat-vip-clients').textContent = vipCount;
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayCount = appData.logs.filter(l => (l.timestamp || '').slice(0, 10) === todayStr).length;
+      const vipCount = appData.customers.filter(c => (c.points || 0) >= 5).length;
+      document.getElementById('statTotalCustomers').textContent = appData.customers.length;
+      document.getElementById('statTodayDeliveries').textContent = todayCount;
+      document.getElementById('statVipCustomers').textContent = vipCount;
     }
 
-    document.getElementById('search-input').addEventListener('input', (e) => {
-      document.getElementById('clear-search-btn').classList.toggle('hidden', !e.target.value);
-      renderCustomers();
-    });
-
-    function clearSearch() {
-      document.getElementById('search-input').value = '';
-      document.getElementById('clear-search-btn').classList.add('hidden');
-      renderCustomers();
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
 
     function renderCustomers() {
-      const q = document.getElementById('search-input').value.trim().toLowerCase();
-      const filtered = state.customers.filter(c => {
+      renderStats();
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const filtered = appData.customers.filter(c => {
         if (!q) return true;
-        return (
-          (c.name || '').toLowerCase().includes(q) ||
-          (c.phone || '').toLowerCase().includes(q) ||
-          (c.area || '').toLowerCase().includes(q) ||
-          (c.street || '').toLowerCase().includes(q) ||
-          (c.landmark || '').toLowerCase().includes(q)
-        );
-      });
+        return [c.phone, c.name, c.area, c.address, c.landmark, c.notes]
+          .some(field => String(field || '').toLowerCase().includes(q));
+      }).sort((a, b) => (b.points || 0) - (a.points || 0));
 
-      document.getElementById('search-count-label').textContent = q
-        ? `تم العثور على ${filtered.length} عميل`
-        : `عرض جميع العملاء (${filtered.length})`;
-
-      const container = document.getElementById('customers-list');
+      const container = document.getElementById('customersList');
       if (filtered.length === 0) {
-        container.innerHTML = `
-          <div class="col-span-full bg-white rounded-3xl p-8 text-center border border-gray-200 border-dashed">
-            <div class="w-14 h-14 rounded-2xl bg-surface text-gray-400 flex items-center justify-center mx-auto mb-3">
-              <i class="fa-solid fa-magnifying-glass text-2xl"></i>
-            </div>
-            <h3 class="font-bold text-obsidian">لا يوجد عميل بهذا البحث</h3>
-            <p class="text-xs text-gray-500 mt-1 mb-4">أضف العميل عند الوصول لحفظ رقمه وموقعه للأبد.</p>
-            <button onclick="switchTab('add')" class="px-5 py-2.5 rounded-xl bg-obsidian text-gold font-bold text-xs">
-              + إضافة عميل جديد
-            </button>
-          </div>`;
+        container.innerHTML = `<div class="bg-white rounded-3xl p-8 text-center border border-gray-200"><p class="text-sm font-bold text-gray-500">لا يوجد عملاء مطابقون للبحث</p></div>`;
         return;
       }
 
       container.innerHTML = filtered.map(c => {
-        const pts = getCustomerPoints(c.id);
-        const tier = getTier(pts);
-        const waPhone = cleanWhatsAppPhone(c.phone);
-        const mapsLink = c.mapsUrl || (c.lat && c.lng ? `https://www.google.com/maps?q=${c.lat},${c.lng}` : '');
+        const hasGps = c.lat && c.lng;
+        const mapsUrl = hasGps
+          ? `https://www.google.com/maps?q=${c.lat},${c.lng}`
+          : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((c.address || '') + ' ' + (c.area || '') + ' الاسكندرية')}`;
+        const starsCount = Math.min(5, Math.max(1, Math.ceil((c.points || 0) / 3)));
+        const stars = '★'.repeat(starsCount) + '☆'.repeat(5 - starsCount);
 
         return `
-          <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-200/80 flex flex-col justify-between gap-4 hover:border-gold/60 transition">
-            <div>
-              <!-- الرأس: الاسم + شارة الولاء -->
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <h3 class="font-extrabold text-obsidian text-base truncate">${escapeHtml(c.name)}</h3>
-                  <div class="font-mono text-sm font-bold text-gray-600 mt-0.5 flex items-center gap-1.5" dir="ltr" style="justify-content: flex-end;">
-                    ${escapeHtml(c.phone)}
-                    <i class="fa-solid fa-phone text-gold-dark text-xs"></i>
-                  </div>
-                </div>
-                <div class="shrink-0 flex flex-col items-end gap-1">
-                  <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border ${tier.class}">
-                    <i class="fa-solid ${tier.icon}"></i>
-                    ${pts} نقطة • ${tier.name}
-                  </span>
-                  <span class="text-[11px] font-bold text-gray-400">${escapeHtml(c.payment || 'كاش')}</span>
-                </div>
+        <div class="bg-white rounded-3xl p-4 border border-gray-200 shadow-sm space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-base font-black text-gray-900">${escapeHtml(c.name)}</h3>
+                <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">${escapeHtml(c.area || 'الإسكندرية')}</span>
+                ${c.cardSent ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">تم إرسال الكارت</span>` : ''}
               </div>
-
-              <!-- تفاصيل العنوان -->
-              <div class="mt-3.5 p-3 rounded-xl bg-surface text-xs space-y-1.5 text-gray-700">
-                <div class="font-bold text-obsidian flex items-center gap-2">
-                  <i class="fa-solid fa-map-pin text-gold-dark w-4 text-center"></i>
-                  <span>${escapeHtml(c.area)}${c.street ? ' — ' + escapeHtml(c.street) : ''}</span>
-                </div>
-                <div class="flex items-center gap-4 pr-6 text-gray-600">
-                  <span><strong>الدور:</strong> ${escapeHtml(c.floor || '-')}</span>
-                  <span><strong>الشقة:</strong> ${escapeHtml(c.flat || '-')}</span>
-                </div>
-                ${c.landmark ? `
-                  <div class="flex items-start gap-2 text-gray-700">
-                    <i class="fa-solid fa-compass text-gold-dark w-4 text-center mt-0.5"></i>
-                    <span><strong>علامة مميزة:</strong> ${escapeHtml(c.landmark)}</span>
-                  </div>` : ''}
-                ${c.notes ? `
-                  <div class="flex items-start gap-2 text-amber-900 bg-amber-50 p-2 rounded-lg border border-amber-200/60 mt-1">
-                    <i class="fa-solid fa-note-sticky text-amber-600 w-4 text-center mt-0.5"></i>
-                    <span>${escapeHtml(c.notes)}</span>
-                  </div>` : ''}
-              </div>
+              <p class="text-sm font-black gold-text mt-0.5" dir="ltr" style="text-align:right">${escapeHtml(c.phone)}</p>
             </div>
-
-            <!-- أزرار التحكم السريعة -->
-            <div class="space-y-2">
-              <div class="grid grid-cols-3 gap-2">
-                <a href="tel:${escapeHtml(c.phone)}" class="py-2.5 rounded-xl bg-surface hover:bg-gray-200 text-obsidian font-bold text-xs flex items-center justify-center gap-1.5 transition">
-                  <i class="fa-solid fa-phone text-emerald-600"></i> اتصال
-                </a>
-                <a href="https://wa.me/${waPhone}" target="_blank" rel="noopener" class="py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center gap-1.5 transition">
-                  <i class="fa-brands fa-whatsapp text-sm"></i> واتساب
-                </a>
-                ${mapsLink ? `
-                  <a href="${escapeHtml(mapsLink)}" target="_blank" rel="noopener" class="py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 font-bold text-xs flex items-center justify-center gap-1.5 transition">
-                    <i class="fa-solid fa-diamond-turn-right"></i> خرائط جوجل
-                  </a>` : `
-                  <span class="py-2.5 rounded-xl bg-gray-100 text-gray-400 font-bold text-xs flex items-center justify-center gap-1.5 cursor-not-allowed">
-                    <i class="fa-solid fa-location-slash"></i> بدون موقع
-                  </span>`}
-              </div>
-              <button onclick="addDeliveryPoint('${escapeHtml(c.id)}')" class="w-full py-3 rounded-xl bg-obsidian text-gold font-bold text-xs shadow hover:bg-black active:scale-[0.99] transition flex items-center justify-center gap-2">
-                <i class="fa-solid fa-star"></i>
-                <span>+1 نقطة توصيل</span>
-              </button>
-              ${currentUser && (currentUser.role === 'مدير' || currentUser.role === 'صيدلي') ? `
-                <button onclick="deleteCustomer('${escapeHtml(c.id)}')" class="w-full py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold text-xs active:scale-[0.99] transition flex items-center justify-center gap-2">
-                  <i class="fa-solid fa-trash-can"></i>
-                  <span>حذف العميل</span>
-                </button>` : ''}
+            <div class="text-center bg-[#111] text-white px-3 py-1.5 rounded-2xl shrink-0 border border-[#C5A059]">
+              <p class="text-lg font-black leading-none gold-text">${c.points || 0}</p>
+              <p class="text-[9px] font-bold text-gray-300 mt-0.5">${stars}</p>
             </div>
-          </div>`;
+          </div>
+
+          <div class="bg-gray-50 rounded-2xl p-3 text-xs space-y-1 border border-gray-100">
+            <p class="font-bold text-gray-800">📍 ${escapeHtml(c.address)}</p>
+            ${(c.floor || c.flat) ? `<p class="text-gray-600 font-semibold">🏢 ${escapeHtml(c.floor || '')} ${c.floor && c.flat ? '—' : ''} ${escapeHtml(c.flat || '')}</p>` : ''}
+            ${c.landmark ? `<p class="text-gray-600 font-semibold">🧭 علامة مميزة: ${escapeHtml(c.landmark)}</p>` : ''}
+            ${c.notes ? `<p class="text-amber-800 font-bold bg-amber-50 rounded-xl px-2.5 py-1.5 mt-1 border border-amber-200">📝 ${escapeHtml(c.notes)}</p>` : ''}
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <a href="tel:${escapeHtml(c.phone)}" class="bg-gray-900 text-white py-2.5 rounded-xl text-xs font-bold text-center">📞 اتصال</a>
+            <a href="https://wa.me/2${escapeHtml(c.phone.replace(/\D/g, '').replace(/^2/, ''))}" target="_blank" class="bg-emerald-600 text-white py-2.5 rounded-xl text-xs font-bold text-center">💬 واتساب</a>
+            <a href="${mapsUrl}" target="_blank" class="bg-blue-600 text-white py-2.5 rounded-xl text-xs font-bold text-center">${hasGps ? '📌 الخريطة (GPS)' : '🗺 الخريطة'}</a>
+          </div>
+
+          <div class="flex gap-2 pt-1">
+            <button onclick="addPoint('${c.id}')" class="flex-1 gold-gradient text-black font-black py-2.5 rounded-xl text-xs shadow-sm">+1 نقطة توصيل</button>
+            <button onclick="startEditCustomer('${c.id}')" class="px-3.5 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-2.5 rounded-xl text-xs">تعديل</button>
+            ${canManageCustomers() ? `<button onclick="requestDeleteCustomer('${c.id}')" class="px-3.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold py-2.5 rounded-xl text-xs">حذف العميل</button>` : ''}
+          </div>
+        </div>`;
       }).join('');
     }
 
-    function addDeliveryPoint(customerId) {
-      const cust = state.customers.find(c => c.id === customerId);
+    document.getElementById('searchInput').addEventListener('input', renderCustomers);
+
+    window.addPoint = function(customerId) {
+      const cust = appData.customers.find(c => c.id === customerId);
       if (!cust) return;
-      state.logs.unshift({
-        id: 'l_' + Date.now(),
+      cust.points = (cust.points || 0) + 1;
+      cust.updatedBy = currentUser ? currentUser.name : 'موظف';
+      appData.logs.unshift({
+        id: 'l-' + Date.now(),
         customerId: cust.id,
         customerName: cust.name,
         customerPhone: cust.phone,
         driverName: currentUser ? currentUser.name : 'موظف',
-        timestamp: new Date().toISOString(),
-        points: 1
+        timestamp: new Date().toISOString()
       });
-      saveState();
+      saveData();
       renderAll();
-      showToast(`تمت إضافة +1 نقطة للعميل ${cust.name}!`, 'success');
-    }
+      showToast(`تمت إضافة نقطة لـ ${cust.name} (المجموع: ${cust.points})`, 'info');
+    };
 
-    // --------------------------------------------------------
-    // إضافة عميل جديد والتقاط GPS
-    // --------------------------------------------------------
-    document.getElementById('cust-phone').addEventListener('input', (e) => {
-      const phone = e.target.value.trim().replace(/\s+/g, '');
-      const warn = document.getElementById('duplicate-warning');
-      if (phone.length >= 8) {
-        const existing = state.customers.find(c => c.phone.replace(/\s+/g, '') === phone);
-        if (existing) {
-          document.getElementById('duplicate-warning-details').textContent = `${existing.name} — ${existing.area}`;
-          document.getElementById('duplicate-view-btn').onclick = () => {
-            document.getElementById('search-input').value = existing.phone;
-            switchTab('home');
-            renderCustomers();
-          };
-          warn.classList.remove('hidden');
-          return;
-        }
-      }
-      warn.classList.add('hidden');
-    });
-
-    function captureGPSLocation() {
-      const btn = document.getElementById('capture-gps-btn');
-      const status = document.getElementById('gps-status');
-      status.classList.remove('hidden');
-
-      if (!navigator.geolocation) {
-        status.innerHTML = `<i class="fa-solid fa-circle-xmark text-red-500"></i> جهازك لا يدعم تحديد الموقع.`;
+    window.requestDeleteCustomer = function(customerId) {
+      if (!canManageCustomers()) {
+        showToast('الحذف متاح للمدير أو الصيدلي فقط', 'error');
         return;
       }
-
-      btn.disabled = true;
-      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>جاري تحديد موقعك...</span>`;
-      status.innerHTML = `<i class="fa-solid fa-satellite-dish text-gold-dark animate-pulse"></i> جاري التقاط إحداثيات الـ GPS بدقة...`;
-
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const lat = pos.coords.latitude.toFixed(6);
-          const lng = pos.coords.longitude.toFixed(6);
-          const url = `https://www.google.com/maps?q=${lat},${lng}`;
-          document.getElementById('cust-lat').value = lat;
-          document.getElementById('cust-lng').value = lng;
-          document.getElementById('cust-maps-url').value = url;
-          status.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600"></i> تم التقاط الموقع بنجاح! (${lat}, ${lng})`;
-          btn.disabled = false;
-          btn.innerHTML = `<i class="fa-solid fa-check"></i> <span>تم حفظ الموقع</span>`;
-          showToast('تم التقاط موقع العميل بنجاح!', 'success');
-        },
-        (err) => {
-          status.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-600"></i> تعذر تحديد الموقع. تأكد من تفعيل الـ GPS في الهاتف أو الصق الرابط يدوياً.`;
-          btn.disabled = false;
-          btn.innerHTML = `<i class="fa-solid fa-location-crosshairs"></i> <span>إعادة المحاولة</span>`;
-        },
-        { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+      const cust = appData.customers.find(c => c.id === customerId);
+      if (!cust) return;
+      openConfirmModal(
+        'حذف العميل نهائياً',
+        `هل أنت متأكد من حذف "${cust.name}" (${cust.phone}) وكل سجل توصيلاته؟ لا يمكن التراجع عن ذلك.`,
+        'نعم، احذف العميل',
+        () => {
+          appData.customers = appData.customers.filter(c => c.id !== customerId);
+          appData.logs = appData.logs.filter(l => l.customerId !== customerId);
+          saveData();
+          renderAll();
+          showToast(`تم حذف العميل ${cust.name} بنجاح`);
+        }
       );
+    };
+
+    // Add / Edit Customer Form
+    document.getElementById('custPhone').addEventListener('input', (e) => {
+      const val = e.target.value.trim();
+      const editId = document.getElementById('editCustomerId').value;
+      const warn = document.getElementById('duplicateWarning');
+      const existing = val.length >= 6 ? appData.customers.find(c => c.phone === val && c.id !== editId) : null;
+      if (existing) {
+        warn.textContent = `تنبيه: هذا الرقم مسجل بالفعل باسم "${existing.name}" (${existing.area})`;
+        warn.classList.remove('hidden');
+      } else {
+        warn.classList.add('hidden');
+      }
+    });
+
+    document.getElementById('captureGpsBtn').addEventListener('click', () => {
+      const status = document.getElementById('gpsStatusText');
+      if (!navigator.geolocation) {
+        status.textContent = 'المتصفح لا يدعم تحديد الموقع GPS';
+        showToast('جهازك لا يدعم GPS', 'error');
+        return;
+      }
+      status.textContent = 'جارٍ تحديد موقعك بدقة...';
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          document.getElementById('custLat').value = pos.coords.latitude.toFixed(6);
+          document.getElementById('custLng').value = pos.coords.longitude.toFixed(6);
+          status.textContent = '✓ تم تسجيل الموقع بنجاح';
+          showToast('تم تحديد موقع العميل بنجاح');
+        },
+        () => {
+          status.textContent = 'تعذر تحديد الموقع — تأكد من تشغيل GPS والسماح للمتصفح';
+          showToast('اسمح بالوصول للموقع (GPS) أولاً', 'error');
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    });
+
+    window.startEditCustomer = function(customerId) {
+      const c = appData.customers.find(x => x.id === customerId);
+      if (!c) return;
+      document.getElementById('editCustomerId').value = c.id;
+      document.getElementById('custPhone').value = c.phone || '';
+      document.getElementById('custName').value = c.name || '';
+      document.getElementById('custArea').value = c.area || 'فلمنج';
+      document.getElementById('custAddress').value = c.address || '';
+      document.getElementById('custFloor').value = c.floor || '';
+      document.getElementById('custFlat').value = c.flat || '';
+      document.getElementById('custLandmark').value = c.landmark || '';
+      document.getElementById('custNotes').value = c.notes || '';
+      document.getElementById('custLat').value = c.lat || '';
+      document.getElementById('custLng').value = c.lng || '';
+      document.getElementById('formHeading').textContent = 'تعديل بيانات العميل';
+      document.getElementById('saveCustomerBtn').textContent = 'حفظ التعديلات';
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+      switchTab('tabAdd');
+    };
+
+    function resetCustomerForm() {
+      document.getElementById('customerForm').reset();
+      document.getElementById('editCustomerId').value = '';
+      document.getElementById('duplicateWarning').classList.add('hidden');
+      document.getElementById('gpsStatusText').textContent = 'اضغط الزر وأنت أمام عمارة العميل لتسجيل الموقع';
+      document.getElementById('formHeading').textContent = 'تسجيل عميل جديد عند الوصول';
+      document.getElementById('saveCustomerBtn').textContent = 'حفظ بيانات العميل + إضافة نقطة';
+      document.getElementById('cancelEditBtn').classList.add('hidden');
     }
 
-    document.getElementById('add-customer-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const name = document.getElementById('cust-name').value.trim();
-      const phone = document.getElementById('cust-phone').value.trim().replace(/\s+/g, '');
-      const area = document.getElementById('cust-area').value.trim();
-      const street = document.getElementById('cust-street').value.trim();
-      const floor = document.getElementById('cust-floor').value.trim();
-      const flat = document.getElementById('cust-flat').value.trim();
-      const payment = document.getElementById('cust-payment').value;
-      const landmark = document.getElementById('cust-landmark').value.trim();
-      const notes = document.getElementById('cust-notes').value.trim();
-      const lat = document.getElementById('cust-lat').value.trim();
-      const lng = document.getElementById('cust-lng').value.trim();
-      const mapsUrl = document.getElementById('cust-maps-url').value.trim();
-      const addPoint = document.getElementById('cust-add-point').checked;
+    document.getElementById('cancelEditBtn').addEventListener('click', () => {
+      resetCustomerForm();
+      switchTab('tabSearch');
+    });
 
-      const newCustomer = {
-        id: 'c_' + Date.now(),
-        name,
-        phone,
-        area,
-        street,
-        floor,
-        flat,
-        payment,
-        landmark,
-        notes,
-        lat,
-        lng,
-        mapsUrl: mapsUrl || (lat && lng ? `https://www.google.com/maps?q=${lat},${lng}` : ''),
-        cardSent: false,
-        createdAt: new Date().toISOString(),
-        createdBy: currentUser ? currentUser.name : 'موظف'
+    document.getElementById('customerForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('editCustomerId').value;
+      const payload = {
+        phone: document.getElementById('custPhone').value.trim(),
+        name: document.getElementById('custName').value.trim(),
+        area: document.getElementById('custArea').value,
+        address: document.getElementById('custAddress').value.trim(),
+        floor: document.getElementById('custFloor').value.trim(),
+        flat: document.getElementById('custFlat').value.trim(),
+        landmark: document.getElementById('custLandmark').value.trim(),
+        notes: document.getElementById('custNotes').value.trim(),
+        lat: document.getElementById('custLat').value.trim(),
+        lng: document.getElementById('custLng').value.trim(),
+        updatedBy: currentUser ? currentUser.name : 'موظف'
       };
 
-      state.customers.unshift(newCustomer);
-
-      if (addPoint) {
-        state.logs.unshift({
-          id: 'l_' + Date.now(),
-          customerId: newCustomer.id,
-          customerName: newCustomer.name,
-          customerPhone: newCustomer.phone,
+      if (editId) {
+        const idx = appData.customers.findIndex(c => c.id === editId);
+        if (idx !== -1) {
+          appData.customers[idx] = { ...appData.customers[idx], ...payload };
+          showToast('تم تعديل بيانات العميل بنجاح');
+        }
+      } else {
+        const newCust = {
+          id: 'c-' + Date.now(),
+          ...payload,
+          points: 1,
+          cardSent: false,
+          createdAt: new Date().toISOString()
+        };
+        appData.customers.unshift(newCust);
+        appData.logs.unshift({
+          id: 'l-' + Date.now(),
+          customerId: newCust.id,
+          customerName: newCust.name,
+          customerPhone: newCust.phone,
           driverName: currentUser ? currentUser.name : 'موظف',
-          timestamp: new Date().toISOString(),
-          points: 1
+          timestamp: new Date().toISOString()
         });
+        showToast('تم حفظ العميل وإضافة أول نقطة ولاء');
       }
-
-      saveState();
-      resetAddForm();
+      saveData();
+      resetCustomerForm();
       renderAll();
-      showToast(`تم حفظ العميل "${name}" في قاعدة بيانات الصيدلية!`, 'success');
-      switchTab('home');
+      switchTab('tabSearch');
     });
 
-    function resetAddForm() {
-      document.getElementById('add-customer-form').reset();
-      document.getElementById('cust-lat').value = '';
-      document.getElementById('cust-lng').value = '';
-      document.getElementById('gps-status').classList.add('hidden');
-      document.getElementById('duplicate-warning').classList.add('hidden');
-      document.getElementById('capture-gps-btn').innerHTML = `<i class="fa-solid fa-location-crosshairs"></i> <span>التقاط موقعي الحالي (GPS)</span>`;
-    }
-
-    // --------------------------------------------------------
-    // ترتيب العملاء المميزين (VIP)
-    // --------------------------------------------------------
-    function setVIPPeriod(period) {
-      vipPeriod = period;
-      renderVIP();
-    }
-
-    function renderVIP() {
-      const ranked = state.customers
-        .map(c => ({ ...c, pts: getCustomerPoints(c.id, vipPeriod) }))
-        .sort((a, b) => b.pts - a.pts);
-
-      document.querySelectorAll('.vip-period-btn').forEach(btn => {
-        btn.className = btn.dataset.period === vipPeriod
-          ? 'vip-period-btn px-4 py-2 rounded-lg text-xs font-bold bg-obsidian text-gold shadow transition'
-          : 'vip-period-btn px-4 py-2 rounded-lg text-xs font-bold text-gray-600 hover:bg-gray-100 transition';
+    // Loyalty Leaderboard
+    document.querySelectorAll('.loyalty-filter').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentLoyaltyPeriod = btn.dataset.period;
+        document.querySelectorAll('.loyalty-filter').forEach(b => {
+          const active = b.dataset.period === currentLoyaltyPeriod;
+          b.className = active
+            ? 'loyalty-filter flex-1 py-2 rounded-xl text-xs font-bold gold-gradient text-black'
+            : 'loyalty-filter flex-1 py-2 rounded-xl text-xs font-bold bg-[#262626] text-gray-300';
+        });
+        renderLoyalty();
       });
+    });
 
-      const list = document.getElementById('vip-list');
-      if (ranked.length === 0) {
-        list.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-gray-500 text-sm">لا يوجد عملاء بعد.</div>`;
+    function getPointsForPeriod(cust) {
+      if (currentLoyaltyPeriod === 'all') return cust.points || 0;
+      const now = new Date();
+      return appData.logs.filter(l => {
+        if (l.customerId !== cust.id) return false;
+        const d = new Date(l.timestamp);
+        if (currentLoyaltyPeriod === 'month') return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+        if (currentLoyaltyPeriod === 'year') return d.getFullYear() === now.getFullYear();
+        return true;
+      }).length;
+    }
+
+    function renderLoyalty() {
+      const list = appData.customers.map(c => ({ ...c, periodPoints: getPointsForPeriod(c) }))
+        .sort((a, b) => b.periodPoints - a.periodPoints);
+
+      const container = document.getElementById('loyaltyList');
+      if (list.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-3xl p-8 text-center text-sm text-gray-500 font-bold">لا توجد بيانات عملاء بعد</div>`;
         return;
       }
 
-      list.innerHTML = ranked.map((c, idx) => {
-        const tier = getTier(c.pts);
-        const rankBadge = idx === 0 ? 'bg-gold text-obsidian' : idx === 1 ? 'bg-slate-300 text-obsidian' : idx === 2 ? 'bg-amber-700 text-white' : 'bg-surface text-gray-600';
-
+      container.innerHTML = list.map((c, idx) => {
+        const tier = c.periodPoints >= 10 ? 'VIP ذهبي' : c.periodPoints >= 5 ? 'عميل مميز' : 'عميل';
         return `
-          <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-9 h-9 rounded-xl ${rankBadge} font-extrabold text-sm flex items-center justify-center shrink-0">
-                #${idx + 1}
-              </div>
-              <div class="min-w-0">
-                <div class="font-extrabold text-obsidian truncate">${escapeHtml(c.name)}</div>
-                <div class="text-xs text-gray-500 font-mono">${escapeHtml(c.phone)} • <span class="font-sans">${escapeHtml(c.area)}</span></div>
-              </div>
+        <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded-xl ${idx < 3 ? 'gold-gradient text-black' : 'bg-gray-100 text-gray-700'} font-black flex items-center justify-center shrink-0">
+              ${idx + 1}
             </div>
-            <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${tier.class}">
-                <i class="fa-solid ${tier.icon}"></i>
-                ${c.pts} نقطة • ${tier.name}
-              </span>
-              <button onclick="toggleCardSent('${escapeHtml(c.id)}')" class="px-3 py-2 rounded-xl text-xs font-bold border transition ${c.cardSent ? 'bg-emerald-50 border-emerald-300 text-emerald-700' : 'bg-surface border-gray-200 text-gray-600 hover:border-gold'}">
-                ${c.cardSent ? '<i class="fa-solid fa-check ml-1"></i>تم إرسال الكارت' : 'تحديد: تم إرسال الكارت'}
-              </button>
+            <div class="min-w-0">
+              <p class="text-sm font-black text-gray-900 truncate">${escapeHtml(c.name)}</p>
+              <p class="text-xs text-gray-500 font-bold">${escapeHtml(c.phone)} • ${tier}</p>
             </div>
-          </div>`;
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="toggleCardSent('${c.id}')" class="text-[10px] font-bold px-2.5 py-1.5 rounded-xl border ${c.cardSent ? 'bg-amber-100 text-amber-800 border-amber-300' : 'bg-gray-50 text-gray-600 border-gray-200'}">
+              ${c.cardSent ? '✓ تم الكارت' : 'إرسال كارت'}
+            </button>
+            <div class="bg-[#111] gold-text font-black text-sm px-3 py-1.5 rounded-xl">${c.periodPoints} ★</div>
+          </div>
+        </div>`;
       }).join('');
     }
 
-    function toggleCardSent(customerId) {
-      const cust = state.customers.find(c => c.id === customerId);
+    window.toggleCardSent = function(customerId) {
+      const cust = appData.customers.find(c => c.id === customerId);
       if (!cust) return;
       cust.cardSent = !cust.cardSent;
-      saveState();
-      renderVIP();
-      showToast(cust.cardSent ? `تم تحديد إرسال الكارت للعميل ${cust.name}` : `تم إلغاء التحديد للعميل ${cust.name}`, 'info');
-    }
+      saveData();
+      renderLoyalty();
+      renderCustomers();
+      showToast(cust.cardSent ? 'تم تحديد: تم إرسال كارت الولاء' : 'تم إلغاء علامة الكارت');
+    };
 
-    // --------------------------------------------------------
-    // سجل التوصيلات
-    // --------------------------------------------------------
+    // Logs
     function renderLogs() {
-      document.getElementById('logs-count-badge').textContent = `${state.logs.length} توصيلة`;
-      const tbody = document.getElementById('logs-table-body');
-      if (state.logs.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-gray-400">لا توجد توصيلات مسجلة بعد.</td></tr>`;
+      document.getElementById('logsCountBadge').textContent = `${appData.logs.length} توصيلة`;
+      const container = document.getElementById('logsList');
+      if (appData.logs.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-3xl p-8 text-center text-sm font-bold text-gray-500">لا يوجد سجل توصيلات حتى الآن</div>`;
         return;
       }
-      tbody.innerHTML = state.logs.slice(0, 100).map(l => {
-        const dt = new Date(l.timestamp).toLocaleString('ar-EG', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+      container.innerHTML = appData.logs.slice(0, 100).map(l => {
+        const dt = new Date(l.timestamp);
+        const dateStr = dt.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }) + ' • ' + dt.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
         return `
-          <tr class="hover:bg-surface/60 transition">
-            <td class="py-3 px-4 text-xs text-gray-500 whitespace-nowrap">${dt}</td>
-            <td class="py-3 px-4 font-bold text-obsidian whitespace-nowrap">${escapeHtml(l.customerName)}</td>
-            <td class="py-3 px-4 font-mono text-xs text-gray-600 whitespace-nowrap">${escapeHtml(l.customerPhone)}</td>
-            <td class="py-3 px-4 text-xs font-bold text-gray-700 whitespace-nowrap">
-              <span class="px-2 py-0.5 rounded-lg bg-surface">${escapeHtml(l.driverName)}</span>
-            </td>
-            <td class="py-3 px-4 text-center">
-              <span class="px-2 py-0.5 rounded-full bg-gold-soft text-gold-dark font-bold text-xs">+${l.points || 1}</span>
-            </td>
-          </tr>`;
+        <div class="bg-white rounded-2xl p-3.5 border border-gray-200 flex items-center justify-between gap-2">
+          <div>
+            <p class="text-sm font-black text-gray-900">${escapeHtml(l.customerName)}</p>
+            <p class="text-xs text-gray-500 font-bold">بواسطة: <span class="text-gray-800">${escapeHtml(l.driverName)}</span> • ${escapeHtml(l.customerPhone)}</p>
+          </div>
+          <span class="text-[11px] font-bold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-xl shrink-0">${dateStr}</span>
+        </div>`;
       }).join('');
     }
 
-    // --------------------------------------------------------
-    // الإدارة: الموظفين والنسخ الاحتياطي
-    // --------------------------------------------------------
-    function renderStaff() {
-      const container = document.getElementById('staff-list');
-      container.innerHTML = state.staff.map(s => `
-        <div class="flex items-center justify-between p-3.5 rounded-2xl bg-surface border border-gray-200">
+    // Admin
+    function renderAdmin() {
+      renderAdminCustomers();
+      const staffContainer = document.getElementById('staffList');
+      staffContainer.innerHTML = appData.staff.map(s => `
+        <div class="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-2xl px-3.5 py-2.5">
           <div>
-            <div class="font-bold text-obsidian text-sm">${escapeHtml(s.name)}</div>
-            <div class="text-xs text-gray-500">${escapeHtml(s.role)} • الرقم السري: <span class="font-mono font-bold text-obsidian">${escapeHtml(s.pin)}</span></div>
+            <p class="text-sm font-black text-gray-900">${escapeHtml(s.name)}</p>
+            <p class="text-[11px] font-bold text-gray-500">${escapeHtml(s.role)} • PIN: ${escapeHtml(s.pin)}</p>
           </div>
-          ${s.id !== 'sherif' ? `
-            <button onclick="removeStaff('${escapeHtml(s.id)}', '${escapeHtml(s.name)}')" class="p-2 rounded-xl text-red-500 hover:bg-red-50 transition" title="حذف الموظف">
-              <i class="fa-solid fa-trash-can"></i>
-            </button>` : `<span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-obsidian text-gold">المالك</span>`}
+          ${s.id !== currentUser?.id ? `<button onclick="deleteStaff('${s.id}')" class="bg-red-50 text-red-700 border border-red-200 text-xs font-bold px-3 py-1.5 rounded-xl">حذف</button>` : `<span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-lg">أنت</span>`}
         </div>`).join('');
+
+      document.getElementById('firebaseUrlInput').value = getFirebaseUrl();
     }
 
     function renderAdminCustomers() {
-      const list = document.getElementById('admin-customers-list');
-      const countBadge = document.getElementById('admin-customers-count');
-      const searchEl = document.getElementById('admin-customer-search');
-      if (!list || !countBadge) return;
-
-      const q = searchEl ? searchEl.value.trim().toLowerCase() : '';
-      const filtered = state.customers.filter(c => {
+      const q = (document.getElementById('adminCustomerSearch')?.value || '').trim().toLowerCase();
+      document.getElementById('adminCustomerCountBadge').textContent = `${appData.customers.length} عميل`;
+      const filtered = appData.customers.filter(c => {
         if (!q) return true;
-        return (
-          (c.name || '').toLowerCase().includes(q) ||
-          (c.phone || '').toLowerCase().includes(q) ||
-          (c.area || '').toLowerCase().includes(q)
-        );
+        return (c.name || '').toLowerCase().includes(q) || (c.phone || '').toLowerCase().includes(q);
       });
-
-      countBadge.textContent = `${filtered.length} عميل`;
+      const container = document.getElementById('adminCustomersList');
       if (filtered.length === 0) {
-        list.innerHTML = `<div class="col-span-full py-6 text-center text-xs text-gray-400">لا يوجد عملاء مطابقون للبحث.</div>`;
+        container.innerHTML = `<p class="text-xs font-bold text-gray-400 text-center py-4">لا يوجد عملاء مطابقون</p>`;
         return;
       }
-
-      list.innerHTML = filtered.map(c => `
-        <div class="flex items-center justify-between gap-2 p-3.5 rounded-2xl bg-surface border border-gray-200">
+      container.innerHTML = filtered.map(c => `
+        <div class="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-2xl px-3.5 py-2.5 gap-2">
           <div class="min-w-0">
-            <div class="font-bold text-obsidian text-sm truncate">${escapeHtml(c.name)}</div>
-            <div class="text-xs text-gray-500 font-mono truncate">${escapeHtml(c.phone)} • <span class="font-sans">${escapeHtml(c.area)}</span></div>
+            <p class="text-sm font-black text-gray-900 truncate">${escapeHtml(c.name)}</p>
+            <p class="text-[11px] font-bold text-gray-500">${escapeHtml(c.phone)} • ${escapeHtml(c.area || '')}</p>
           </div>
-          <button onclick="deleteCustomer('${escapeHtml(c.id)}')" class="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold text-xs shrink-0 transition flex items-center gap-1.5" title="حذف العميل">
-            <i class="fa-solid fa-trash-can"></i>
-            <span>حذف</span>
+          <button onclick="requestDeleteCustomer('${c.id}')" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl shrink-0">
+            حذف
           </button>
         </div>`).join('');
     }
 
-    const adminCustomerSearchEl = document.getElementById('admin-customer-search');
-    if (adminCustomerSearchEl) {
-      adminCustomerSearchEl.addEventListener('input', renderAdminCustomers);
-    }
+    document.getElementById('adminCustomerSearch').addEventListener('input', renderAdminCustomers);
 
-    function deleteCustomer(customerId) {
-      if (!currentUser || (currentUser.role !== 'مدير' && currentUser.role !== 'صيدلي')) {
-        showToast('عذراً، حذف العملاء متاح للمدير والصيدلي فقط.', 'error');
-        return;
-      }
-      const cust = state.customers.find(c => c.id === customerId);
-      if (!cust) return;
+    document.getElementById('addStaffForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('newStaffName').value.trim();
+      const pin = document.getElementById('newStaffPin').value.trim();
+      const role = document.getElementById('newStaffRole').value;
+      appData.staff.push({ id: 'st-' + Date.now(), name, pin, role });
+      saveData();
+      e.target.reset();
+      renderAdmin();
+      populateLoginSelect();
+      showToast(`تمت إضافة ${name} بنجاح`);
+    });
 
-      openConfirm(
-        'حذف بيانات العميل نهائياً',
-        `هل أنت متأكد من حذف بيانات هذا العميل (${cust.name}) نهائياً؟ لا يمكن التراجع عن هذا الإجراء.`,
-        () => {
-          state.customers = state.customers.filter(c => c.id !== customerId);
-          state.logs = state.logs.filter(l => l.customerId !== customerId);
-          saveState();
-          renderAll();
-          showToast(`تم حذف العميل "${cust.name}" بنجاح.`, 'info');
-        }
-      );
-    }
+    window.deleteStaff = function(staffId) {
+      const s = appData.staff.find(x => x.id === staffId);
+      if (!s) return;
+      openConfirmModal('حذف موظف / طيار', `هل تريد إزالة "${s.name}" ومنعه من الدخول؟ ستبقى كل بيانات العملاء محفوظة.`, 'نعم، احذف', () => {
+        appData.staff = appData.staff.filter(x => x.id !== staffId);
+        saveData();
+        renderAdmin();
+        populateLoginSelect();
+        showToast(`تم حذف ${s.name}`);
+      });
+    };
 
-    // --------------------------------------------------------
-    // تصدير واستيراد CSV / JSON
-    // --------------------------------------------------------
-    function downloadFile(filename, content, mimeType) {
-      const blob = new Blob([content], { type: mimeType });
+    // Exports & Backup
+    function downloadFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = filename;
-      document.body.appendChild(a);
       a.click();
-      a.remove();
       URL.revokeObjectURL(url);
     }
 
-    function csvCell(val) {
-      const s = String(val ?? '').replace(/"/g, '""');
-      return `"${s}"`;
+    function exportCsv() {
+      const headers = ['الاسم', 'التليفون', 'المنطقة', 'العنوان', 'الدور', 'الشقة', 'علامة مميزة', 'ملاحظات', 'النقاط', 'تم إرسال الكارت', 'Lat', 'Lng'];
+      const rows = appData.customers.map(c => [
+        c.name, c.phone, c.area, c.address, c.floor, c.flat, c.landmark, c.notes, c.points || 0, c.cardSent ? 'نعم' : 'لا', c.lat || '', c.lng || ''
+      ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+      const csv = '﻿' + [headers.join(','), ...rows].join('\n');
+      downloadFile(csv, `sherif-pharmacy-customers-${new Date().toISOString().slice(0,10)}.csv`, 'text/csv;charset=utf-8;');
+      showToast('تم تنزيل ملف Excel / CSV بنجاح');
     }
 
-    function exportAllCustomersCSV() {
-      const headers = ['الاسم', 'التليفون', 'المنطقة', 'الشارع', 'الدور', 'الشقة', 'علامة مميزة', 'الدفع', 'ملاحظات', 'رابط الخريطة', 'النقاط', 'تم إرسال الكارت'];
-      const rows = state.customers.map(c => [
-        c.name, c.phone, c.area, c.street, c.floor, c.flat, c.landmark, c.payment, c.notes, c.mapsUrl, getCustomerPoints(c.id), c.cardSent ? 'نعم' : 'لا'
-      ].map(csvCell).join(','));
-      downloadFile(`sherif_pharmacy_customers_${new Date().toISOString().slice(0, 10)}.csv`, '\uFEFF' + [headers.join(','), ...rows].join('\n'), 'text/csv;charset=utf-8;');
-      showToast('تم تصدير جميع العملاء إلى ملف CSV!', 'success');
-    }
+    document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+    document.getElementById('exportCsvAdminBtn').addEventListener('click', exportCsv);
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      downloadFile(JSON.stringify(appData, null, 2), `sherif-pharmacy-backup-${new Date().toISOString().slice(0,10)}.json`, 'application/json');
+      showToast('تم تنزيل نسخة الاحتياط JSON');
+    });
 
-    function exportVIPCSV() {
-      const ranked = state.customers
-        .map(c => ({ ...c, pts: getCustomerPoints(c.id, vipPeriod) }))
-        .sort((a, b) => b.pts - a.pts);
-      const headers = ['الترتيب', 'الاسم', 'التليفون', 'المنطقة', 'النقاط', 'المستوى', 'تم إرسال الكارت'];
-      const rows = ranked.map((c, i) => [
-        i + 1, c.name, c.phone, c.area, c.pts, getTier(c.pts).name, c.cardSent ? 'نعم' : 'لا'
-      ].map(csvCell).join(','));
-      downloadFile(`sherif_pharmacy_vip_${vipPeriod}_${new Date().toISOString().slice(0, 10)}.csv`, '\uFEFF' + [headers.join(','), ...rows].join('\n'), 'text/csv;charset=utf-8;');
-      showToast('تم تصدير قائمة العملاء المميزين!', 'success');
-    }
-
-    function exportFullJSON() {
-      downloadFile(`sherif_pharmacy_backup_${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(state, null, 2), 'application/json');
-      showToast('تم تحميل النسخة الاحتياطية (JSON)!', 'success');
-    }
-
-    function importFullJSON(event) {
-      const file = event.target.files[0];
+    document.getElementById('importJsonInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = () => {
         try {
-          const parsed = JSON.parse(e.target.result);
+          const parsed = JSON.parse(reader.result);
           if (parsed && Array.isArray(parsed.customers) && Array.isArray(parsed.staff)) {
-            state = parsed;
-            saveState();
+            appData = parsed;
+            if (!Array.isArray(appData.logs)) appData.logs = [];
+            saveData();
             renderAll();
-            showToast('تمت استعادة النسخة الاحتياطية بنجاح!', 'success');
+            showToast('تمت استعادة قاعدة البيانات بنجاح');
           } else {
-            showToast('ملف النسخة الاحتياطية غير صالح.', 'error');
+            showToast('ملف غير صالح', 'error');
           }
-        } catch (err) {
-          showToast('تعذر قراءة ملف JSON.', 'error');
+        } catch {
+          showToast('خطأ في قراءة الملف', 'error');
         }
       };
       reader.readAsText(file);
-      event.target.value = '';
+    });
+
+    document.getElementById('saveFirebaseBtn').addEventListener('click', async () => {
+      const url = document.getElementById('firebaseUrlInput').value.trim();
+      if (url) {
+        localStorage.setItem(FIREBASE_KEY, url);
+        await pushToFirebase();
+        showToast('تم حفظ رابط Firebase وتفعيل المزامنة');
+      } else {
+        localStorage.removeItem(FIREBASE_KEY);
+        document.getElementById('syncStatusBadge').textContent = 'حفظ محلي';
+        showToast('تم إيقاف المزامنة السحابية');
+      }
+    });
+
+    document.getElementById('syncNowBtn').addEventListener('click', async () => {
+      const ok = await pullFromFirebase();
+      showToast(ok ? 'تم تحديث البيانات من السحابة' : 'تأكد من رابط Firebase أو الاتصال بالإنترنت', ok ? 'success' : 'error');
+    });
+
+    function renderAll() {
+      renderCustomers();
+      renderLoyalty();
+      renderLogs();
+      if (canManageCustomers()) renderAdmin();
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
-      populateLoginSelect();
-    });
+    populateLoginSelect();
+    if (getFirebaseUrl()) pullFromFirebase();
   </script>
 </body>
 </html>
